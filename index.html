@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Intersection of Surfaces — Curves in 3D</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='12' cy='16' r='9' fill='%232563eb'/%3E%3Ccircle cx='20' cy='16' r='9' fill='none' stroke='%23d97706' stroke-width='2'/%3E%3C/svg%3E">
 <script src="https://cdn.tailwindcss.com"></script>
 <script>if (window.tailwind) tailwind.config = { darkMode: 'class' };</script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -23,6 +24,24 @@
   input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#e11d48;border:2px solid #fff;cursor:pointer}
   .sheet-paper{background:#fdfdf7;color:#1e293b}
   .step-num{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:9999px;background:#e11d48;color:#fff;font-size:10px;font-weight:700;flex:none;margin-top:1px}
+  /* ------- Mobile (<640px): big touch targets, full-width bottom sheets ------- */
+  @media (max-width:639px){
+    .tog{padding:.55rem .8rem;font-size:12.5px;min-height:40px}
+    #btn-prev,#btn-next,#btn-theme{min-height:40px;min-width:40px;font-size:16px}
+    #problem-select{min-height:40px;font-size:14px;max-width:168px}
+    #info-card{left:8px;right:8px;top:8px;width:auto}
+    #info-title{font-size:14px}
+    #info-body{max-height:46dvh}
+    #info-collapse{min-width:38px;min-height:38px;font-size:17px}
+    #sheet-panel{left:8px;right:8px;bottom:8px;width:auto;max-height:56dvh;overflow-y:auto}
+    #plane-bar{left:8px;right:8px;bottom:8px;width:auto;transform:none}
+    #plane-bar button{min-width:42px;min-height:42px;font-size:15px}
+    #plane-readout{font-size:13px;min-width:52px;text-align:right}
+    input[type=range]::-webkit-slider-thumb{width:26px;height:26px}
+    input[type=range]::-moz-range-thumb{width:24px;height:24px}
+    .hintbar{display:none}
+    header{padding-left:8px;padding-right:8px}
+  }
 </style>
 </head>
 <body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 flex flex-col h-full select-none transition-colors duration-200">
@@ -36,15 +55,15 @@
 
 <header class="w-full px-1.5 pb-1.5 sm:px-2.5 sm:py-2 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 z-20 shrink-0">
   <div class="max-w-7xl mx-auto flex flex-col gap-1 sm:gap-1.5">
-    <div class="flex flex-wrap items-center justify-center gap-1 sm:gap-1.5">
-      <div class="flex items-center gap-1">
+    <div class="flex flex-nowrap sm:flex-wrap items-center justify-start sm:justify-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar">
+      <div class="flex flex-none items-center gap-1">
         <button id="btn-prev" class="px-2 py-1 sm:px-2.5 sm:py-1.5 text-xs sm:text-sm font-semibold rounded-lg border bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer" title="Previous Problem">&#8249;</button>
         <select id="problem-select" class="px-2 py-1 sm:px-2.5 sm:py-1.5 text-xs sm:text-sm font-medium rounded-lg border bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-600 cursor-pointer max-w-[170px] sm:max-w-[260px]"></select>
         <button id="btn-next" class="px-2 py-1 sm:px-2.5 sm:py-1.5 text-xs sm:text-sm font-semibold rounded-lg border bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer" title="Next Problem">&#8250;</button>
         <button id="btn-theme" class="px-2 py-1 sm:px-2.5 sm:py-1.5 text-sm rounded-lg border bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer" title="Toggle Light/Dark Theme">&#9728;</button>
       </div>
       <span class="hidden sm:inline-block w-px h-5 bg-slate-300 dark:bg-slate-700 mx-0.5"></span>
-      <div class="flex flex-nowrap items-center justify-center gap-1 max-w-full overflow-x-auto no-scrollbar">
+      <div class="flex flex-none items-center gap-1">
         <button data-view="elevation" class="view-btn tog" data-on="0">Elevation</button>
         <button data-view="plan" class="view-btn tog" data-on="0">Plan</button>
         <button data-view="sideL" class="view-btn tog" data-on="0">Side (L)</button>
@@ -52,9 +71,9 @@
         <button data-view="iso" class="view-btn tog" data-on="1">Iso</button>
       </div>
     </div>
-    <div class="flex flex-wrap items-center justify-center gap-1 sm:gap-1.5">
-      <span class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Display</span>
-      <div class="flex flex-nowrap items-center justify-center gap-1 max-w-full overflow-x-auto no-scrollbar">
+    <div class="flex flex-nowrap sm:flex-wrap items-center justify-start sm:justify-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar">
+      <span class="hidden sm:inline text-[10px] sm:text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500 flex-none">Display</span>
+      <div class="flex flex-none items-center gap-1">
         <button id="tgl-curve" class="tog" data-on="1" title="Highlight the curve of intersection">Curve</button>
         <button id="tgl-planes" class="tog" data-on="0" title="Show the auxiliary cutting planes used to construct the curve">Cutting Planes</button>
         <button id="tgl-points" class="tog" data-on="0" title="Mark (and number) the points found in the current cutting plane">Points</button>
@@ -87,7 +106,7 @@
       <ol id="info-steps" class="mt-2 flex flex-col gap-1.5 text-xs sm:text-[13px] leading-snug text-slate-700 dark:text-slate-200"></ol>
       <p id="info-note" class="mt-2 text-[11px] sm:text-xs leading-snug text-slate-500 dark:text-slate-400"></p>
       <a id="info-sheet" target="_blank" rel="noopener" class="mt-2 inline-block text-[11px] sm:text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline"></a>
-      <p class="mt-1.5 text-[10px] leading-snug text-slate-400 dark:text-slate-500">Proportions are redrawn schematically from sheets VI-1&hellip;VI-9 (the sheets carry no dimensions); the topology and construction are faithful. The red curve is computed numerically from the two surface equations and is exact for the model shown.</p>
+      <p class="mt-1.5 text-[10px] leading-snug text-slate-400 dark:text-slate-500">Surface positions, axis offsets and tangencies follow sheets VI-1&hellip;VI-9 plate by plate (the sheets carry no dimensions, so sizes use a consistent schematic scale). The red curve is computed numerically from the two surface equations and is exact for the model shown.</p>
     </div>
   </section>
 
@@ -111,7 +130,7 @@
     <div id="plane-caption" class="mt-1 text-[11px] leading-snug text-slate-500 dark:text-slate-400"></div>
   </div>
 
-  <div class="absolute left-2 bottom-2 z-10 text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500 pointer-events-none">Drag to orbit &middot; Scroll / pinch to zoom &middot; Right-drag to pan</div>
+  <div class="hintbar absolute left-2 bottom-2 z-10 text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500 pointer-events-none">Drag to orbit &middot; Scroll / pinch to zoom &middot; Right-drag to pan</div>
   <div id="loading" class="absolute inset-0 z-10 flex items-center justify-center pointer-events-none">
     <div class="text-sm font-medium text-slate-500 dark:text-slate-400 bg-white/80 dark:bg-slate-900/80 rounded-full px-4 py-2 border border-slate-200 dark:border-slate-700">Building surfaces&hellip;</div>
   </div>
@@ -141,6 +160,11 @@ function implicit(s,p){
     case 'hcylx': return Math.hypot(dy-s.cy,dz-s.cz)-s.r;
     case 'hcylz': return Math.hypot(dx-s.cx,dy-s.cy)-s.r;
     case 'hconex': { const r=s.baseR*(dx-s.apexX)/(s.baseX-s.apexX); return Math.hypot(dy-s.cy,dz-s.cz)-r; }
+    case 'vault': {
+      const side=Math.abs(p[0]-s.cx)-s.r;
+      const top=Math.hypot(p[0]-s.cx, Math.max(p[1]-s.springY,0))-s.r;
+      return Math.max(side, top, -p[1], p[2]-s.z1, s.z0-p[2]);
+    }
   }
   return 0;
 }
@@ -153,6 +177,7 @@ function inRange(s,p){
     case 'hcylx': return dx>=s.x0-eps && dx<=s.x1+eps;
     case 'hcylz': return dz>=s.z0-eps && dz<=s.z1+eps;
     case 'hconex': return dx>=s.apexX-eps && dx<=s.baseX+eps;
+    case 'vault': return dy>=-eps && dz>=s.z0-eps && dz<=s.z1+eps;
   }
   return true;
 }
@@ -168,6 +193,16 @@ function samplePoint(s,u,v){
     case 'hcylz': return [s.cx+s.r*ct, s.cy+s.r*st, s.z0+v*(s.z1-s.z0)];
     case 'hconex': { const x=s.apexX+v*(s.baseX-s.apexX); const r=s.baseR*(x-s.apexX)/(s.baseX-s.apexX);
       return [x, s.cy+r*ct, s.cz+r*st]; }
+    case 'vault': { const z=s.z0+v*(s.z1-s.z0);
+      const side=s.springY, arcLen=Math.PI*s.r, bot=2*s.r;
+      let d=u*(2*side+arcLen+bot);
+      if(d<side) return [s.cx-s.r, d, z];
+      d-=side;
+      if(d<arcLen){ const a=Math.PI-(d/s.r); return [s.cx+s.r*Math.cos(a), s.springY+s.r*Math.sin(a), z]; }
+      d-=arcLen;
+      if(d<side) return [s.cx+s.r, s.springY-d, z];
+      d-=side;
+      return [s.cx+s.r-d, 0, z]; }
   }
   return [0,0,0];
 }
@@ -248,6 +283,13 @@ function computeCurve(solA, solB){
     for(const nb of adj[n]) if(!visited.has(ekey(n,nb))){ hasUnvisited=true; break; }
     if(!hasUnvisited) continue;
     const s=walk(n); if(s.pts.length>=4) segs.push(s); } }
+  // Tangency loops can return to their starting point through a numerically
+  // distinct node: stitch them shut when the ends practically coincide.
+  segs.forEach(function(s){
+    if(s.closed || s.pts.length<4) return;
+    const a=s.pts[0], b=s.pts[s.pts.length-1];
+    if(Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])<0.02){ s.closed=true; s.pts.pop(); }
+  });
   return segs;
 }
 /* Section of one solid by an auxiliary plane coord[axis]=t.
@@ -264,8 +306,16 @@ function planeTraces(s,axis,t){
   function circ(centre,r){ if(r>0) out.push(circlePts(centre,r,o1,o2,72)); }
   function genLine(fixedVals){ out.push({pts:[fixedVals[0],fixedVals[1]],closed:false}); }
   switch(s.type){
-    case 'sphere': { const d=t-s.c[ai]; if(Math.abs(d)<s.R && (!s.hemi || (axis==='y'&&d>=-1e-9) || axis!=='y')){
-        const c=[s.c[0],s.c[1],s.c[2]]; c[ai]=t; circ(c,Math.sqrt(s.R*s.R-d*d)); } break; }
+    case 'sphere': { const d=t-s.c[ai]; if(Math.abs(d)<s.R){
+        const c=[s.c[0],s.c[1],s.c[2]]; c[ai]=t; const rr=Math.sqrt(s.R*s.R-d*d);
+        if(s.hemi && axis==='y'){ if(d>=-1e-9) circ(c,rr); }
+        else if(s.hemi){ // semicircle section: keep the half with y >= centre y
+          const a0=o1===1? -Math.PI/2 : 0, a1=o1===1? Math.PI/2 : Math.PI;
+          const pts=[];
+          for(let i=0;i<=48;i++){ const a=a0+(a1-a0)*i/48; const p=[c[0],c[1],c[2]];
+            p[o1]+=rr*Math.cos(a); p[o2]+=rr*Math.sin(a); pts.push(p); }
+          out.push({pts,closed:true});
+        } else circ(c,rr); } break; }
     case 'vcyl':
       if(axis==='y'){ if(t>=s.y0&&t<=s.y1) circ([s.cx,t,s.cz],s.r); }
       else if(axis==='x'){ const d=t-s.cx; if(Math.abs(d)<s.r){ const dz=Math.sqrt(s.r*s.r-d*d);
@@ -302,6 +352,16 @@ function planeTraces(s,axis,t){
           if(r>=Math.abs(d)){ const q=Math.sqrt(Math.max(0,r*r-d*d));
             const p1=[0,0,0],p2=[0,0,0]; p1[0]=x; p2[0]=x; p1[ai]=t; p2[ai]=t; p1[o1]=axc-q; p2[o1]=axc+q; up.push(p1); dn.push(p2);} }
         if(up.length>1) out.push({pts:up,closed:false}); if(dn.length>1) out.push({pts:dn,closed:false}); }
+      break;
+    case 'vault':
+      if(axis==='z'){ if(t>=s.z0&&t<=s.z1){ const pts=[[s.cx-s.r,0,t],[s.cx-s.r,s.springY,t]];
+        for(let i=1;i<24;i++){ const a=Math.PI-(Math.PI*i/24); pts.push([s.cx+s.r*Math.cos(a), s.springY+s.r*Math.sin(a), t]); }
+        pts.push([s.cx+s.r,s.springY,t],[s.cx+s.r,0,t]);
+        out.push({pts,closed:true}); } }
+      else if(axis==='y'){ if(t>=0&&t<=s.springY+s.r){ const hw=t<=s.springY? s.r : Math.sqrt(Math.max(0,s.r*s.r-(t-s.springY)*(t-s.springY)));
+        out.push({pts:[[s.cx-hw,t,s.z1],[s.cx+hw,t,s.z1],[s.cx+hw,t,s.z0],[s.cx-hw,t,s.z0]],closed:true}); } }
+      else { const dxv=t-s.cx; if(Math.abs(dxv)<=s.r){ const top=s.springY+Math.sqrt(Math.max(0,s.r*s.r-dxv*dxv));
+        out.push({pts:[[t,0,s.z0],[t,top,s.z0],[t,top,s.z1],[t,0,s.z1]],closed:true}); } }
       break;
   }
   return out;
@@ -359,6 +419,14 @@ function rayRoots(s,p,d){
       if(Math.abs(d[0])>1e-12){ const t=(s.baseX-p[0])/d[0]; const q=at(t);
         if(t>1e-3&&Math.hypot(q[1]-s.cy,q[2]-s.cz)<=s.baseR-1e-4) roots.push(t); }
       break; }
+    case 'vault': {
+      // Open shell: only the two walls and the half-cylinder top exist.
+      if(Math.abs(d[0])>1e-12){ [s.cx-s.r,s.cx+s.r].forEach(px=>{ const t=(px-p[0])/d[0]; const q=at(t);
+        if(t>1e-3&&q[1]>=-1e-6&&q[1]<=s.springY+1e-6&&q[2]>=s.z0-1e-6&&q[2]<=s.z1+1e-6) roots.push(t); }); }
+      { const ox=p[0]-s.cx, oy=p[1]-s.springY;
+        quad(d[0]*d[0]+d[1]*d[1], 2*(ox*d[0]+oy*d[1]), ox*ox+oy*oy-s.r*s.r);
+        roots.forEach((t,i)=>{ const q=at(t); if(q[1]<s.springY-1e-6||q[2]<s.z0-1e-6||q[2]>s.z1+1e-6) roots[i]=-1; }); }
+      break; }
   }
   return roots.filter(t=>t>0);
 }
@@ -373,6 +441,7 @@ function solidBBox(s){
     case 'hcylx': return [[s.x0,s.cy-s.r,s.cz-s.r],[s.x1,s.cy+s.r,s.cz+s.r]];
     case 'hcylz': return [[s.cx-s.r,s.cy-s.r,s.z0],[s.cx+s.r,s.cy+s.r,s.z1]];
     case 'hconex': return [[s.apexX,s.cy-s.baseR,s.cz-s.baseR],[s.baseX,s.cy+s.baseR,s.cz+s.baseR]];
+    case 'vault': return [[s.cx-s.r,0,s.z0],[s.cx+s.r,s.springY+s.r,s.z1]];
   }
 }
 function axisSegment(s,ext){
@@ -383,89 +452,166 @@ function axisSegment(s,ext){
     case 'hcylx': return [[s.x0-ext,s.cy,s.cz],[s.x1+ext,s.cy,s.cz]];
     case 'hcylz': return [[s.cx,s.cy,s.z0-ext],[s.cx,s.cy,s.z1+ext]];
     case 'hconex': return [[s.apexX-ext,s.cy,s.cz],[s.baseX+ext,s.cy,s.cz]];
+    case 'vault': return [[s.cx,s.springY,s.z0-ext],[s.cx,s.springY,s.z1+ext]];
   }
 }
 
 /* ================= PROBLEMS (after sheets VI-1 … VI-7) ================= */
 const PROBLEMS=[
-{ id:'VI-1', title:'VI-1 · Hemisphere ∩ Vertical Cylinder',
-  sheet:'assets/sheets/vi-1.jpg', sheetLabel:'Source sheet VI-1 (left problem)',
-  solids:[ {type:'sphere',c:[0,0,0],R:3.1,hemi:true,label:'Φ₁',name:'Hemisphere (sphere on HP)',color:0x4f7dd1,css:'#2563eb'},
-           {type:'vcyl',cx:1.35,cz:0.2,r:1.45,y0:0,y1:5.4,label:'Φ₂',name:'Vertical cylinder, axis offset',color:0xe08a2e,css:'#d97706'} ],
+{ id:'VI-1a', title:'VI-1 (left) · Hemisphere ∩ Vertical Cylinder',
+  sheet:'assets/sheets/vi-1.png', sheetLabel:'Source sheet VI-1 (left problem)',
+  solids:[ {type:'sphere',c:[0,0,0],R:3.2,hemi:true,label:'Φ₁',name:'Hemisphere, centre M on HP, R 3.2',color:0x4f7dd1,css:'#2563eb'},
+           {type:'vcyl',cx:1.6,cz:0,r:1.6,y0:0,y1:4.8,label:'Φ₂',name:'Vertical cylinder r = R/2, axis offset x = r from M, base on HP, top 1.5R above HP',color:0xe08a2e,css:'#d97706'} ],
   sample:1, aux:{axis:'y',min:0.2,max:3.4,def:1.9}, isoDir:[-1,0.8,1],
   method:'Cutting-plane method — horizontal planes',
-  steps:['Pass a series of horizontal planes (parallel to HP) through both surfaces.',
-         'Each plane cuts Φ₁ in a circle and Φ₂ in a circle. Draw both traces in that plane.',
-         'Where the two circles cross, that point lies on both surfaces — it is a point of the required curve. Repeat for several planes.',
-         'Join the points with a smooth curve. Near the top of the dome the cylinder emerges, so the curve closes around the cylinder.',
-         'In each view, draw the part facing the viewer solid and the hidden part dashed.'],
-  note:'Extreme points: the lowest points of the curve lie in the frontal plane through the two axes; the highest point lies where the cylinder generator nearest the sphere centre pierces Φ₁.' },
+  steps:['In plan, M′ lies on the cylinder circle and the two circles are internally tangent at the rightmost base point — so r = R/2 and the axis offset equals r. Both bases lie on HP.',
+         'Pass horizontal planes (parallel to HP) through both surfaces. Each cuts Φ₁ in a circle and Φ₂ in a circle of radius r.',
+         'Crossings of the two circles in each plane are points of the curve. Repeat at several heights and join smoothly — the curve closes around the cylinder on the dome.',
+         'The lowest points of the curve lie in the frontal plane through the two axes; the highest lie near the dome top, on the generator nearest M.'],
+  note:'Exact relations to notice in plan: M′L′ = r (the sphere centre is on the cylinder) and the circles are internally tangent at the base point level with M.' },
 { id:'VI-1b', title:'VI-1 (right) · Sphere ∩ Sphere',
-  sheet:'assets/sheets/vi-1.jpg', sheetLabel:'Source sheet VI-1 (right problem)',
-  solids:[ {type:'sphere',c:[-1.5,2.5,0],R:2.3,label:'Φ₁',name:'Sphere Ø4.6',color:0x4f7dd1,css:'#2563eb'},
-           {type:'sphere',c:[1.2,3.1,0],R:3.1,label:'Φ₂',name:'Sphere Ø6.2, centre offset',color:0xe08a2e,css:'#d97706'} ],
-  sample:0, aux:{axis:'y',min:0.8,max:4.8,def:2.8}, isoDir:[-1,0.8,1],
+  sheet:'assets/sheets/vi-1.png', sheetLabel:'Source sheet VI-1 (right problem)',
+  solids:[ {type:'sphere',c:[-1.18,3.15,0],R:1.97,label:'Φ₁',name:'Sphere Ø3.94, centre N (lower, left)',color:0x4f7dd1,css:'#2563eb'},
+           {type:'sphere',c:[1.17,3.92,0],R:3.15,label:'Φ₂',name:'Sphere Ø6.3, centre M (higher, right), same depth as N',color:0xe08a2e,css:'#d97706'} ],
+  sample:0, aux:{axis:'y',min:0.9,max:5.2,def:2.9}, isoDir:[-1,0.8,1],
   method:'Cutting-plane method — and a special case',
-  steps:['Pass horizontal planes through both spheres; each cuts both spheres in circles.',
-         'The two circles in each plane intersect in two points of the curve — plot them in elevation and plan and project.',
-         'Special case: the curve of two spheres is always a circle, lying in the plane perpendicular to the line of centres (the radical plane).',
-         'Its radius follows from the two radii and the distance between centres; in the views it appears as an ellipse-like closed curve.'],
-  note:'Because the centres are offset in height as well as sideways, the circular curve is inclined — it is not parallel to any principal plane.' },
-{ id:'VI-2', title:'VI-2 · Cone ∩ Cone (both vertical)',
-  sheet:'assets/sheets/vi-2.jpg', sheetLabel:'Source sheet VI-2 (left problem)',
-  solids:[ {type:'vcone',cx:-0.9,cz:0,apexY:5.6,baseY:0,baseR:3.0,label:'Φ₁',name:'Cone, apex S, base Ø6.0',color:0x4f7dd1,css:'#2563eb'},
-           {type:'vcone',cx:0.9,cz:-0.3,apexY:4.9,baseY:0,baseR:3.7,label:'Φ₂',name:'Cone, apex V, base Ø7.4, axis offset',color:0xe08a2e,css:'#d97706'} ],
-  sample:0, aux:{axis:'y',min:0.3,max:4.4,def:1.8}, isoDir:[-1,0.8,1],
+  steps:['Centres N and M share the same depth (their plans lie on one horizontal line) but differ in x and in height above HP, as the two views show.',
+         'Horizontal planes cut both spheres in circles; the two crossings in each plane are points of the curve.',
+         'Special case: two spheres always intersect in a circle, lying in the plane perpendicular to the line of centres (the radical plane).',
+         'Here that plane is inclined because the centres differ in height as well as sideways, so the circular curve is skew to every principal plane.'],
+  note:'Neither sphere touches HP in the sheet — both centres are drawn above GL. The curve radius follows from the two radii and the centre distance.' },
+{ id:'VI-2a', title:'VI-2 (left) · Cone ∩ Cone',
+  sheet:'assets/sheets/vi-2.png', sheetLabel:'Source sheet VI-2 (left problem)',
+  solids:[ {type:'vcone',cx:-0.3375,cz:0,apexY:6.20,baseY:0,baseR:2.70,label:'Φ₁',name:'Cone, apex S (taller, H 6.20), base Ø5.40',color:0x4f7dd1,css:'#2563eb'},
+           {type:'vcone',cx:0.3375,cz:0,apexY:5.50,baseY:0,baseR:3.375,label:'Φ₂',name:'Cone, apex V (lower, H 5.50), base Ø6.75 — bases internally tangent in plan',color:0xe08a2e,css:'#d97706'} ],
+  sample:0, aux:{axis:'y',min:0.3,max:5.2,def:2.0}, isoDir:[-1,0.8,1],
   method:'Cutting-plane method — horizontal planes',
-  steps:['Horizontal planes cut each cone in a circle whose radius shrinks linearly toward its own apex.',
-         'In any such plane, the two circles (different centres, different radii) meet in up to two points of the curve.',
-         'Because the radii decrease at different rates, the points rise toward the side where the cones overlap most.',
-         'Join the points smoothly; locate also the points where the curve meets the bases (y = 0).'],
-  note:'With axes offset, the curve is a non-planar closed loop — neither an ellipse nor a hyperbola in space, though each view shows a smooth closed curve.' },
-{ id:'VI-3', title:'VI-3 · Hemisphere ∩ Vertical Cone',
-  sheet:'assets/sheets/vi-3.jpg', sheetLabel:'Source sheet VI-3 (left problem)',
-  solids:[ {type:'sphere',c:[-0.8,0,0],R:3.0,hemi:true,label:'Φ₁',name:'Hemisphere (sphere on HP)',color:0x4f7dd1,css:'#2563eb'},
-           {type:'vcone',cx:1.0,cz:0.2,apexY:6.3,baseY:0,baseR:3.3,label:'Φ₂',name:'Vertical cone, axis offset',color:0xe08a2e,css:'#d97706'} ],
-  sample:1, aux:{axis:'y',min:0.3,max:3.2,def:1.6}, isoDir:[-1,0.8,1],
+  steps:['The base circles in plan are internally tangent at the leftmost point, and both triangles share that base point in elevation — so the axis offset is R₂−R₁ = 0.675 and both centres lie in one frontal plane.',
+         'Horizontal planes cut each cone in a circle, radii shrinking linearly toward the different apex heights (S at 6.20, V at 5.50).',
+         'At the base the Φ₁ section lies wholly inside Φ₂; higher up the shrinking rates differ and the two circles cross in two points. The crossings trace one closed loop from the shared base tangent point up both sides and back through the upper external tangency.',
+         'Join the points with a smooth loop over the overlap of the cones; the loop closes where the two section circles become tangent again at height ≈5.14.'],
+  note:'Apex heights differ (H₁:H₂ = 6.20:5.50 here, as drawn) — that is why the curve climbs toward the Φ₁ side and closes at about 83% of the smaller cone height.' },
+{ id:'VI-2b', title:'VI-2 (right) · Vertical Cone ∩ Vertical Cylinder',
+  sheet:'assets/sheets/vi-2.png', sheetLabel:'Source sheet VI-2 (right problem)',
+  solids:[ {type:'vcone',cx:0,cz:0,apexY:6.82,baseY:0,baseR:2.80,label:'Φ₁',name:'Vertical cone, base Ø5.60 on HP, H 6.82',color:0x4f7dd1,css:'#2563eb'},
+           {type:'vcyl',cx:0,cz:-1.20,r:1.60,y0:0,y1:7.27,label:'Φ₂',name:'Vertical cylinder Ø3.20, axis offset back by R−r = 1.20, top 1.066H above HP',color:0xe08a2e,css:'#d97706'} ],
+  sample:0, aux:{axis:'y',min:0.2,max:6.0,def:2.6}, isoDir:[0.8,0.7,1],
   method:'Cutting-plane method — horizontal planes',
-  steps:['Horizontal planes cut Φ₁ in a circle (radius shrinking toward the top of the dome) and Φ₂ in a circle (radius shrinking toward apex V).',
-         'Intersections of each pair of circles are points of the curve of intersection.',
-         'Near the base plane the cone swallows the side of the dome; the curve runs from the base up and over the shoulder of the hemisphere.',
-         'Plot enough points near the ends, where the curve meets the base circle, before joining.'],
-  note:'The cone generator nearest the sphere centre is the first to pierce Φ₁ — its piercing point is the highest point of the curve.' },
-{ id:'VI-5', title:'VI-5 · Sphere ∩ Horizontal Cylinder',
-  sheet:'assets/sheets/vi-5.jpg', sheetLabel:'Source sheet VI-5 (left problem)',
-  solids:[ {type:'sphere',c:[-0.3,2.9,-0.2],R:2.9,label:'Φ₁',name:'Sphere Ø5.8',color:0x4f7dd1,css:'#2563eb'},
-           {type:'hcylz',cx:0.8,cy:3.4,r:1.55,z0:0,z1:5.2,label:'Φ₂',name:'Cylinder, axis horizontal (front–back)',color:0xe08a2e,css:'#d97706'} ],
-  sample:1, aux:{axis:'z',min:-1.2,max:4.6,def:1.7}, isoDir:[1,0.7,1],
+  steps:['In elevation the axes coincide in x; in plan they are offset in depth only, and the cylinder circle is internally tangent to the cone base circle at the back base point (offset = R−r = 1.20). The cylinder top is about 7% above the apex.',
+         'Horizontal planes cut the cone in shrinking circles and the cylinder in circles of constant radius 1.60.',
+         'Their crossings trace a single closed loop from the back base tangency up both sides of the cone to a second internal tangency at the front, where the cone radius has shrunk to 2r−R = 0.40. That high pinch lies at 2H(1−r/R) ≈ 0.857H = 5.84.',
+         'Above that pinch the cone circle lies wholly inside the cylinder circle — there are no further points.'],
+  note:'The drawn relations are r/R ≈ 0.571 and H-cylinder ≈ 1.066 × H-cone; the cone apex (thin inside the cylinder) stops just short of the cylinder top. The plate’s hidden lines confirm the cylinder is behind the cone.' },
+{ id:'VI-3a', title:'VI-3 (left) · Hemisphere ∩ Vertical Cone',
+  sheet:'assets/sheets/vi-3.png', sheetLabel:'Source sheet VI-3 (left problem)',
+  solids:[ {type:'sphere',c:[-0.475,0,0],R:3.15,hemi:true,label:'Φ₁',name:'Hemisphere, centre N on HP, R 3.15',color:0x4f7dd1,css:'#2563eb'},
+           {type:'vcone',cx:0.475,cz:0,apexY:6.34,baseY:0,baseR:3.15,label:'Φ₂',name:'Vertical cone, base Ø6.30 equal to the hemisphere, axis offset 0.95 ≈ 0.3R, apex S at 2.01R',color:0xe08a2e,css:'#d97706'} ],
+  sample:1, aux:{axis:'y',min:0.3,max:3.2,def:1.7}, isoDir:[-1,0.8,1],
+  method:'Cutting-plane method — horizontal planes',
+  steps:['Centres N (sphere) and M,S (cone) lie on one frontal line in plan; the cone axis is offset 0.95 ≈ 0.3R from the sphere centre. The base circles have equal radii, so they cross at two points on HP.',
+         'Horizontal planes cut Φ₁ in circles (shrinking toward the dome top) and Φ₂ in circles (shrinking toward apex S at 2.01R).',
+         'Crossings of each pair of circles are points of the curve, running from one base crossing up over the shoulder of the dome to the other.',
+         'Plot points right down to the two base crossings on HP before joining.'],
+  note:'The cone generator nearest N touches the dome at the top of the arc (a tangency, not a crossing). In plan the equal base circles cross, so the curve starts and ends on those base circles, not at a tangency.' },
+{ id:'VI-3b', title:'VI-3 (right) · Hemisphere ∩ Vertical Cylinder (diagonal offset)',
+  sheet:'assets/sheets/vi-3.png', sheetLabel:'Source sheet VI-3 (right problem)',
+  solids:[ {type:'sphere',c:[0,0,0],R:3.30,hemi:true,label:'Φ₁',name:'Hemisphere, centre M on HP, R 3.30',color:0x4f7dd1,css:'#2563eb'},
+           {type:'vcyl',cx:1.16,cz:1.16,r:1.65,y0:0,y1:4.50,label:'Φ₂',name:'Vertical cylinder Ø3.30, axis offset diagonally front-right at 45°, internally tangent: offset = R−r',color:0xe08a2e,css:'#d97706'} ],
+  sample:1, aux:{axis:'y',min:0.3,max:3.4,def:1.8}, isoDir:[1,0.8,1],
+  method:'Cutting-plane method — horizontal planes',
+  steps:['In plan the line from the sphere centre through the cylinder centre is drawn at 45° toward the front-right and meets the base circle at the tangency point — the offset is diagonal (equal x and depth components 1.16), and distance 1.64 = R−r, so the circles are internally tangent.',
+         'Horizontal planes cut the hemisphere in circles and the cylinder in circles of radius 1.65.',
+         'Circle crossings give points of the closed curve where the cylinder emerges from the dome.',
+         'Because the offset is diagonal, the curve is skew — its highest point is not in a principal plane through the axes.'],
+  note:'Toggle the Plan view: the 45° centre line and the tangency point on the front-right of the base circle are exactly as drawn on the sheet.' },
+{ id:'VI-4a', title:'VI-4 (left) · Hemisphere ∩ Vertical Cylinder',
+  sheet:'assets/sheets/vi-4.png', sheetLabel:'Source sheet VI-4 (left problem)',
+  solids:[ {type:'sphere',c:[0,0,0],R:3.30,hemi:true,label:'Φ₁',name:'Hemisphere, centre N on HP, R 3.30',color:0x4f7dd1,css:'#2563eb'},
+           {type:'vcyl',cx:0.63,cz:0.97,r:2.00,y0:0,y1:4.65,label:'Φ₂',name:'Vertical cylinder Ø4.00, axis offset front-right in plan, circle just inside the dome circle with a small gap',color:0xe08a2e,css:'#d97706'} ],
+  sample:1, aux:{axis:'y',min:0.3,max:3.4,def:1.9}, isoDir:[1,0.8,1],
+  method:'Cutting-plane method — horizontal planes',
+  steps:['In plan the cylinder centre v′ is offset from N′ toward the front-right by 0.63 in x and 0.97 in depth. Its larger circle lies inside the hemisphere base circle without touching it (centre distance 1.157 + r 2.00 = 3.157 < R 3.30).',
+         'Horizontal planes cut both surfaces in circles; crossings are points of the curve on the dome.',
+         'Join the points — a closed loop around the cylinder where it leaves the dome, skewed by the diagonal offset.',
+         'The sheet finishes the cylinder top with a saddle-like edge; here the cylinder is modelled with a flat top at y = 4.65 (the axis position, radius and curve are unaffected).'],
+  note:'Compare VI-3 (right): there the offset is exactly tangent (distance + r = R); here there is a clear gap of about 0.14 in plan. The small circle sits front-right of the big one, as the first-angle plan shows.' },
+{ id:'VI-4b', title:'VI-4 (right) · Hemisphere ∩ Vault Ω',
+  sheet:'assets/sheets/vi-4.png', sheetLabel:'Source sheet VI-4 (right problem)',
+  solids:[ {type:'sphere',c:[0,0,0],R:3.40,hemi:true,label:'Φ₁',name:'Hemisphere, centre M on HP, R 3.40',color:0x4f7dd1,css:'#2563eb'},
+           {type:'vault',cx:0,r:1.70,springY:1.70,z0:0,z1:5.10,label:'Ω',name:'Vault: half-cylinder r 1.70 on vertical walls, springing y = 1.70, rear face through M, crown tangent to the dome apex, protruding forward',color:0xe08a2e,css:'#d97706'} ],
+  sample:0, aux:{axis:'y',min:0.3,max:3.3,def:2.2}, isoDir:[1,0.8,1],
+  method:'Cutting-plane method — horizontal planes',
+  steps:['Ω is a vault running front-to-back: semicircular top (r = R/2 = 1.70) on vertical walls, springing line at y = 1.70, so its crown touches the dome apex — internally tangent in elevation. Its rear face lies in the frontal plane through M, and it protrudes forward out of the dome.',
+         'Horizontal planes cut the sphere in circles and the vault in two straight generators (the walls below springing, the cylindrical top above it) plus its end lines.',
+         'Where a generator meets the sphere circle is a point of the curve. Repeat at several heights.',
+         'The curve starts at the apex tangent point, runs down the vault top and walls, and ends on HP where the two walls meet the ground, about 2.9 forward of the centre plane.'],
+  note:'Frontal (z = const) planes only touch at the apex, so they are useless here — the horizontal planes above are the right auxiliary planes. In plan the vault rectangle runs forward from the frontal plane through M, exactly as on the sheet.' },
+{ id:'VI-5a', title:'VI-5 (left) · Hemisphere ∩ Horizontal Cylinder (45° tangency)',
+  sheet:'assets/sheets/vi-5.png', sheetLabel:'Source sheet VI-5 (left problem)',
+  solids:[ {type:'sphere',c:[0,0,0],R:3.40,hemi:true,label:'Φ₁',name:'Hemisphere, centre M on HP, R 3.40',color:0x4f7dd1,css:'#2563eb'},
+           {type:'hcylz',cx:1.41,cy:1.41,r:1.41,z0:-3.73,z1:3.73,label:'Φ₂',name:'Cylinder, axis front–back, r = R/(1+√2) ≈ 1.41, centre at (r, r) from M',color:0xe08a2e,css:'#d97706'} ],
+  sample:1, aux:{axis:'z',min:-3.2,max:3.6,def:1.8}, isoDir:[-1,0.8,1],
   method:'Cutting-plane method — planes ⊥ cylinder axis',
-  steps:['Here the useful auxiliary planes are perpendicular to the cylinder axis (parallel to VP): every such plane cuts Φ₂ in its true circle.',
-         'The same plane cuts the sphere in a circle too. Their crossings are points of the curve.',
-         'Sweep the planes from the sphere surface inward: first one tangent point, then two crossings per plane, forming the loop where the cylinder enters the sphere.',
-         'The hidden part of the loop (inside the sphere, seen in plan/elevation) is dashed.'],
-  note:'Choosing planes perpendicular to a cylinder axis is the standard trick: the cylinder then shows its true circular section in every plane.' },
-{ id:'VI-6', title:'VI-6 · Horizontal Cone ∩ Sphere',
-  sheet:'assets/sheets/vi-6.jpg', sheetLabel:'Source sheet VI-6 (left problem)',
-  solids:[ {type:'hconex',cy:3.0,cz:0,apexX:-4.4,baseX:3.0,baseR:2.8,label:'Φ₁',name:'Cone, axis horizontal, apex left',color:0x4f7dd1,css:'#2563eb'},
-           {type:'sphere',c:[0.4,2.55,0.45],R:3.0,label:'Φ₂',name:'Sphere Ø6.0, centre offset from cone axis',color:0xe08a2e,css:'#d97706'} ],
-  sample:0, aux:{axis:'x',min:-3.2,max:3.4,def:1.9}, isoDir:[-1,0.75,1],
-  method:'Cutting-plane method — planes ⊥ cone axis',
-  steps:['Pass planes perpendicular to the cone axis (x = const). Each cuts the cone in a circle of radius growing linearly from the apex.',
-         'The same planes cut the sphere in circles. Pairwise crossings give points of the curve.',
-         'Note there are TWO loops: where the cone pierces the sphere on the apex side, and where it emerges on the base side.',
-         'Between the loops the cone is inside the sphere — in the views that part of the cone outline is hidden (dashed).'],
-  note:'A through-penetration always shows a curve of entry and a curve of exit. (If the sphere centre lay exactly on the cone axis the two loops would each be plane circles; here the centre is offset, as on sheet VI-9, so the loops are skew.)' },
-{ id:'PIPE', title:'Application · Pipe Junction (Cylinder ∩ Cylinder)',
-  sheet:'', sheetLabel:'',
-  solids:[ {type:'vcyl',cx:0,cz:0,r:2.1,y0:0,y1:6.0,label:'Φ₁',name:'Main pipe Ø4.2, vertical',color:0x4f7dd1,css:'#2563eb'},
-           {type:'hcylx',cy:3.6,cz:0,r:1.35,x0:-4.6,x1:0.4,label:'Φ₂',name:'Branch pipe Ø2.7, horizontal',color:0xe08a2e,css:'#d97706'} ],
-  sample:0, aux:{axis:'x',min:-2.05,max:0.2,def:-1.9}, isoDir:[-1,0.7,1],
-  method:'Cutting-plane method — planes ⊥ branch axis',
-  steps:['Pass planes perpendicular to the branch axis (x = const). Each cuts the branch in a circle.',
-         'The same plane cuts the main cylinder in two straight generators. Where the circle meets a generator is a point of the curve.',
-         'Joining the points gives the familiar saddle-shaped mouth of the branch on the main pipe — the same curve a plumber / sheet-metal pattern must develop.',
-         'The highest and lowest points of the saddle lie in the vertical plane through both axes.'],
-  note:'This is the classic “pipe junction” penetration of sheet-metal work. It is not on sheets VI-1…VI-9, but it is built with exactly the same construction.' },
+  steps:['The cylinder circle in elevation is tangent to HP and internally tangent to the dome at 45°: centre height = r and centre offset from M = r, hence r(1+√2) = R.',
+         'Planes perpendicular to its axis (z = const, parallel to VP) cut the cylinder in its true circle and the hemisphere in a semicircle.',
+         'Crossings of the semicircle and the circle are points of the curve — two loops where the cylinder enters and leaves the dome, touching at the 45° tangency point.',
+         'In plan the cylinder shows as a rectangle of width 2r, centred on the offset x = r, protruding front and back beyond the base circle.'],
+  note:'A genuine tangency case: at z = 0 the two traces kiss at 45° and the two loops meet. Watch for it as you sweep the plane through zero.' },
+{ id:'VI-5b', title:'VI-5 (right) · Sphere ∩ Horizontal Cylinder (internal tangency)',
+  sheet:'assets/sheets/vi-5.png', sheetLabel:'Source sheet VI-5 (right problem)',
+  solids:[ {type:'sphere',c:[0,3.73,0],R:3.15,label:'Φ₁',name:'Sphere Ø6.30, centre 3.73 above HP',color:0x4f7dd1,css:'#2563eb'},
+           {type:'hcylz',cx:0,cy:2.155,r:1.575,z0:-3.57,z1:3.57,label:'Φ₂',name:'Cylinder, axis front–back Ø3.15, axis below sphere centre by R−r = 1.575 (internally tangent at the bottom)',color:0xe08a2e,css:'#d97706'} ],
+  sample:1, aux:{axis:'z',min:-3.2,max:3.2,def:1.6}, isoDir:[-1,0.8,1],
+  method:'Cutting-plane method — planes ⊥ cylinder axis',
+  steps:['In elevation the cylinder circle lies inside the sphere circle, tangent internally at the bottom point — same x, axis dropped by exactly R−r = 1.575. In plan it is a rectangle of width 2r, protruding front and back.',
+         'Planes z = const cut the cylinder in its true circle and the sphere in a circle.',
+         'Crossings trace one continuous curve made of two lobes — one forward of the centre plane and one behind it.',
+         'The lobes share the bottom tangency point, and each closes where it meets the top line of the cylinder.'],
+  note:'Unlike VI-5 (left) the sphere is whole (not a hemisphere) and floats above HP in the sheet; the modelling keeps that height (sphere bottom 0.58 above HP).' },
+{ id:'VI-6', title:'VI-6 · Vertical Cone ∩ Vertical Cylinder (diagonal offset)',
+  sheet:'assets/sheets/vi-6.png', sheetLabel:'Source sheet VI-6',
+  solids:[ {type:'vcone',cx:0,cz:0,apexY:6.14,baseY:0,baseR:3.00,label:'Φ₁',name:'Vertical cone, base Ø6.00 on HP, apex S level with the cylinder top',color:0x4f7dd1,css:'#2563eb'},
+           {type:'vcyl',cx:-1.10,cz:1.10,r:2.21,y0:0,y1:6.19,label:'Φ₂',name:'Vertical cylinder Ø4.42, axis offset diagonally front-left in plan, top level with apex S',color:0xe08a2e,css:'#d97706'} ],
+  sample:0, aux:{axis:'y',min:0.3,max:6.0,def:2.0}, isoDir:[-1,0.8,1],
+  method:'Cutting-plane method — horizontal planes',
+  steps:['In plan the cylinder centre is offset diagonally front-left from the cone centre by 1.10 in each direction; the cylinder circle crosses the cone base circle. In elevation the cone apex reaches the cylinder top line, and the cone generators inside the cylinder are hidden (thin) in the sheet.',
+         'Horizontal planes cut the cone in circles shrinking to S and the cylinder in circles of constant radius 2.21.',
+         'At HP the two base circles already cross, so the intersection curve starts and ends on the base line at those two crossings. In between, circle crossings climb the side where the surfaces overlap and return.',
+         'Near the base the crossings lie on the front-left; higher up they wrap toward the back-right of the cone.'],
+  note:'Apex level with the cylinder top is a drawn relation, not a coincidence — check it in Elevation view. The diagonal offset is deliberately larger than in VI-2 (right), so the two base circles cross instead of touching.' },
+{ id:'VI-7', title:'VI-7 · Vertical Cone ∩ Horizontal Cylinder',
+  sheet:'assets/sheets/vi-7.png', sheetLabel:'Source sheet VI-7',
+  solids:[ {type:'vcone',cx:0,cz:0,apexY:5.75,baseY:0,baseR:3.40,label:'Φ₁',name:'Vertical cone, base Ø6.80 on HP, apex S',color:0x4f7dd1,css:'#2563eb'},
+           {type:'hcylz',cx:0,cy:1.94,r:1.94,z0:0,z1:4.47,label:'Φ₂',name:'Cylinder, axis front–back Ø3.88, bottom tangent to HP, tangent to both cone generators, rear face through the cone axis',color:0xe08a2e,css:'#d97706'} ],
+  sample:1, aux:{axis:'z',min:0.3,max:4.3,def:2.3}, isoDir:[0.9,0.8,1],
+  method:'Cutting-plane method — planes ⊥ cylinder axis',
+  steps:['The cylinder circle in elevation sits on the cone base line (bottom tangent to HP, centre height = r) and touches both cone generators — the thin radius in the sheet is drawn perpendicular to the generator at the tangency point.',
+         'In plan the cylinder is a rectangle of width 2r = 3.88 in front of the cone base circle; its rear face lies in the frontal plane through the cone axis (z = 0), and it extends forward 4.47.',
+         'Planes z = const cut the cylinder in its true circle and the cone in a hyperbola.',
+         'The rear face at z = 0 cuts both intersection loops, so two arcs appear: a long arc from the rear face out to the cone base at HP and back, and a shorter arc over the top of the cylinder.'],
+  note:'Tangency to the generators fixes r for this cone: r = RH/(R+√(H²+R²)) ≈ 1.94 with centre height = r (see the Elevation view). In plan the rectangle lies in front of the cone centre line, as drawn.' },
+{ id:'VI-8', title:'VI-8 · Vertical Cone ∩ Horizontal Cylinder (offset axis)',
+  sheet:'assets/sheets/vi-8.png', sheetLabel:'Source sheet VI-8',
+  solids:[ {type:'vcone',cx:0,cz:0,apexY:7.68,baseY:0,baseR:3.20,label:'Φ₁',name:'Vertical cone, base Ø6.40 on HP, apex S',color:0x4f7dd1,css:'#2563eb'},
+           {type:'hcylz',cx:0.66,cy:2.574,r:2.574,z0:-3.45,z1:3.68,label:'Φ₂',name:'Cylinder, axis front–back Ø5.15, axis offset right 0.66, bottom tangent to HP, tangent to the left generator',color:0xe08a2e,css:'#d97706'} ],
+  sample:0, aux:{axis:'z',min:-3.2,max:3.4,def:1.5}, isoDir:[-1,0.8,1],
+  method:'Cutting-plane method — planes ⊥ cylinder axis',
+  steps:['As VI-7, but the cylinder axis is shifted right of the cone axis: in front view the cylinder circle is tangent to the left generator only, and its bottom rests on the base line (centre height = r = 2.574).',
+         'In plan the cylinder rectangle is offset right (centre 0.66); it protrudes both back (−3.45) and front (+3.68), slightly farther in front.',
+         'Planes z = const cut the cylinder in its true circle and the cone in a hyperbola; their crossings are points of the curve.',
+         'Because of the sideways offset the loops are lopsided — they meet the left generator tangentially and cut the right generator.'],
+  note:'The right generator is hidden behind the cylinder for part of its length in the sheet — the thick/thin breaks match the curve found here. The tangency equation gives r = (RH + H·cx)/(R+√(H²+R²)) ≈ 2.574.' },
+{ id:'VI-9', title:'VI-9 · Vertical Cone ∩ Sphere (tangent constructions)',
+  sheet:'assets/sheets/vi-9.png', sheetLabel:'Source sheet VI-9',
+  solids:[ {type:'vcone',cx:0,cz:0,apexY:7.77,baseY:0,baseR:3.20,label:'Φ₁',name:'Vertical cone, base Ø6.40 on HP, apex S',color:0x4f7dd1,css:'#2563eb'},
+           {type:'sphere',c:[-1.00,4.42,0],R:2.20,label:'Φ₂',name:'Sphere Ø4.40, centre M offset left of the cone axis by R−r = 1.00, tangent to the right generator',color:0xe08a2e,css:'#d97706'} ],
+  sample:0, aux:{axis:'y',min:0.5,max:6.8,def:3.2}, isoDir:[-1,0.8,1],
+  method:'Cutting-plane method — horizontal planes',
+  steps:['In plan the sphere circle is internally tangent to the cone base circle at the leftmost point (centres on one frontal line, offset = R−r = 1.00). In elevation the thin radius from M″ to the right generator is drawn perpendicular at the tangency point — the sphere is tangent to the cone surface.',
+         'That tangency fixes the centre height: with R = 3.20, H = 7.77 and offset 1.00, tangency to the right generator gives centre height 4.42 here.',
+         'Horizontal planes cut the cone in circles and the sphere in circles; crossings give the curve over the upper left of the cone.',
+         'The left generator cuts the sphere (hidden part in elevation, dashed in the 2D sheet); the right generator is tangent. The sphere is wholly above HP in this plate.'],
+  note:'Toggle Plan: look for the internal tangency at the leftmost base point. Toggle Elevation: look for the perpendicular radius to the right generator. The cone is noticeably taller and more slender than in the older model, matching the plate (H/R 2.43).' },
 ];
 </script>
 
@@ -540,6 +686,27 @@ function buildSolidMesh(s, idx){
       mesh.rotation.x=Math.PI/2; mesh.position.set(s.cx,s.cy,(s.z0+s.z1)/2); break;
     case 'hconex': mesh=new THREE.Mesh(new THREE.ConeGeometry(s.baseR,s.baseX-s.apexX,64,1,false),mat);
       mesh.rotation.z=Math.PI/2; mesh.position.set((s.apexX+s.baseX)/2,s.cy,s.cz); break;
+    case 'vault': {
+      // Open vault shell: half-cylinder top on two vertical walls, no end
+      // caps or floor (the plate shows the tunnel open at the front).
+      mat.side=THREE.DoubleSide;
+      var vpos=[], vidx=[];
+      function qgrid(fn,nu,nv){
+        var base=vpos.length/3;
+        for(var jj=0;jj<=nv;jj++){ for(var ii=0;ii<=nu;ii++){
+          var q=fn(ii/nu,jj/nv); vpos.push(q[0],q[1],q[2]); } }
+        for(var jj2=0;jj2<nv;jj2++){ for(var ii2=0;ii2<nu;ii2++){
+          var a=base+jj2*(nu+1)+ii2, b2=a+1, c2=a+nu+1, d2=c2+1;
+          vidx.push(a,c2,b2, b2,c2,d2); } }
+      }
+      qgrid(function(u,v){ var th=Math.PI*u;
+        return [s.r*Math.cos(th),s.springY+s.r*Math.sin(th),s.z0+(s.z1-s.z0)*v]; },48,20);
+      qgrid(function(u,v){ return [s.r,v*s.springY,s.z0+(s.z1-s.z0)*u]; },20,10);
+      qgrid(function(u,v){ return [-s.r,v*s.springY,s.z0+(s.z1-s.z0)*u]; },20,10);
+      var vg=new THREE.BufferGeometry();
+      vg.setAttribute('position',new THREE.Float32BufferAttribute(vpos,3));
+      vg.setIndex(vidx); vg.computeVertexNormals();
+      mesh=new THREE.Mesh(vg,mat); mesh.position.set(s.cx,0,0); break; }
   }
   mesh.castShadow=true; mesh.receiveShadow=true; modelGroup.add(mesh);
   solids3D.push({mesh:mesh,solid:s});
@@ -553,6 +720,11 @@ function buildSolidMesh(s, idx){
   if(s.type==='hcylz'){ rim(new THREE.Vector3(s.cx,s.cy,s.z0),s.r,'z'); rim(new THREE.Vector3(s.cx,s.cy,s.z1),s.r,'z'); }
   if(s.type==='vcone'){ rim(new THREE.Vector3(s.cx,s.baseY,s.cz),s.baseR,'y'); }
   if(s.type==='hconex'){ rim(new THREE.Vector3(s.baseX,s.cy,s.cz),s.baseR,'x'); }
+  if(s.type==='vault'){ [s.z0,s.z1].forEach(function(zz){ var pts=[];
+    pts.push(new THREE.Vector3(s.cx-s.r,0,zz)); pts.push(new THREE.Vector3(s.cx-s.r,s.springY,zz));
+    for(var i=1;i<36;i++){ var a=Math.PI-(Math.PI*i/36); pts.push(new THREE.Vector3(s.cx+s.r*Math.cos(a), s.springY+s.r*Math.sin(a), zz)); }
+    pts.push(new THREE.Vector3(s.cx+s.r,s.springY,zz)); pts.push(new THREE.Vector3(s.cx+s.r,0,zz));
+    var lg2=new THREE.BufferGeometry().setFromPoints(pts); var ll=new THREE.LineLoop(lg2,rimMat); modelGroup.add(ll); }); }
   // centre / axis lines (dash-dot)
   var ax=axisSegment(s,0.7);
   var lg=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(ax[0][0],ax[0][1],ax[0][2]),new THREE.Vector3(ax[1][0],ax[1][1],ax[1][2])]);
@@ -649,7 +821,7 @@ function drawSheet(){
   var frontCY=74, planCY=244, GLY=161;
   function FX(x){ return W/2+(x-cx3)*sc; }
   function FY(y){ return frontCY-(y-(mn[1]+mx[1])/2)*sc; }
-  function PZ(z){ return planCY-(z-(mn[2]+mx[2])/2)*sc; } // first angle: back (-z) drawn down, away from GL
+  function PZ(z){ return planCY+(z-(mn[2]+mx[2])/2)*sc; } // first angle: back (-z) toward GL, front (+z) away from GL
   function ptF(p){ return FX(p[0]).toFixed(1)+','+FY(p[1]).toFixed(1); }
   function ptP(p){ return FX(p[0]).toFixed(1)+','+PZ(p[2]).toFixed(1); }
 
@@ -668,6 +840,7 @@ function drawSheet(){
         case 'hcylx': return rect(s.x0,s.cy+s.r,s.x1,s.cy-s.r);
         case 'hcylz': return circ(FX(s.cx),FY(s.cy),s.r);
         case 'hconex': return poly([[s.apexX,s.cy,s.cz],[s.baseX,s.cy+s.baseR,s.cz],[s.baseX,s.cy-s.baseR,s.cz]]);
+        case 'vault': return '<path d="M '+FX(s.cx-s.r).toFixed(1)+' '+FY(0).toFixed(1)+' L '+FX(s.cx-s.r).toFixed(1)+' '+FY(s.springY).toFixed(1)+' A '+(s.r*sc).toFixed(1)+' '+(s.r*sc).toFixed(1)+' 0 0 1 '+FX(s.cx+s.r).toFixed(1)+' '+FY(s.springY).toFixed(1)+' L '+FX(s.cx+s.r).toFixed(1)+' '+FY(0).toFixed(1)+' Z" '+w+'/>';
       }
     } else {
       switch(s.type){
@@ -677,6 +850,7 @@ function drawSheet(){
         case 'hcylx': return rect(s.x0,s.cz+s.r,s.x1,s.cz-s.r);
         case 'hcylz': return rect(s.cx-s.r,s.z1,s.cx+s.r,s.z0);
         case 'hconex': return poly([[s.apexX,s.cy,s.cz],[s.baseX,s.cy,s.cz-s.baseR],[s.baseX,s.cy,s.cz+s.baseR]]);
+        case 'vault': return rect(s.cx-s.r,s.z1,s.cx+s.r,s.z0);
       }
     }
     return '';
@@ -745,6 +919,7 @@ function drawSheet(){
 /* ---------- load problem ---------- */
 function loadProblem(idx){
   state.problem=(idx+PROBLEMS.length)%PROBLEMS.length;
+  try{ history.replaceState(null,'','#p='+state.problem); }catch(e){}
   state.playing=false; document.getElementById('plane-play').innerHTML='&#9654;';
   var P=PROBLEMS[state.problem];
   disposeGroup(modelGroup); disposeGroup(curveGroup); disposeGroup(clGroup);
@@ -861,6 +1036,22 @@ document.getElementById('btn-theme').addEventListener('click',function(){
 document.querySelectorAll('.view-btn').forEach(function(b){
   b.addEventListener('click',function(){ setView(b.getAttribute('data-view'),false); });
 });
+function isMobile(){ return window.matchMedia('(max-width:639px)').matches; }
+function setInfoCollapsed(collapsed){
+  document.getElementById('info-body').style.display=collapsed?'none':'';
+  document.getElementById('info-collapse').innerHTML=collapsed?'&#43;':'&#8211;';
+}
+function layoutPanels(){
+  // On mobile, lift the 2D sheet above the cutting-plane bar when both are open.
+  var sp=document.getElementById('sheet-panel');
+  sp.style.bottom=(isMobile()&&state.sheet&&(state.planes||state.points))?'98px':'';
+}
+function setSheet(v){
+  state.sheet=v;
+  document.getElementById('tgl-sheet').setAttribute('data-on',v?'1':'0');
+  document.getElementById('sheet-panel').style.display=v?'':'none';
+  layoutPanels();
+}
 function bindToggle(id,key,fn){
   var el=document.getElementById(id);
   el.addEventListener('click',function(){
@@ -870,14 +1061,20 @@ bindToggle('tgl-curve','curve',function(v){ curveGroup.visible=v; document.getEl
 bindToggle('tgl-planes','planes',function(v){
   document.getElementById('plane-bar').classList.toggle('hidden',!(v||state.points));
   if(!v){ state.playing=false; document.getElementById('plane-play').innerHTML='&#9654;'; }
+  layoutPanels();
   updatePlane(); });
 bindToggle('tgl-points','points',function(v){
   document.getElementById('plane-bar').classList.toggle('hidden',!(v||state.planes));
+  layoutPanels();
   updatePlane(); });
 bindToggle('tgl-cl','cl',function(v){ clGroup.visible=v; });
 bindToggle('tgl-xray','xray',function(){ applyXray(); });
 bindToggle('tgl-grid','grid',function(v){ grid.visible=v; ground.visible=v; });
-bindToggle('tgl-sheet','sheet',function(v){ document.getElementById('sheet-panel').style.display=v?'':'none'; });
+bindToggle('tgl-sheet','sheet',function(v){
+  document.getElementById('sheet-panel').style.display=v?'':'none';
+  if(v&&isMobile()) setInfoCollapsed(true);
+  layoutPanels();
+});
 
 var slider=document.getElementById('plane-slider');
 slider.addEventListener('input',function(){ state.planeT=parseFloat(slider.value); updatePlane(); });
@@ -886,10 +1083,23 @@ document.getElementById('plane-next').addEventListener('click',function(){ var P
 document.getElementById('plane-play').addEventListener('click',function(){
   state.playing=!state.playing; this.innerHTML=state.playing?'&#10073;&#10073;':'&#9654;'; });
 document.getElementById('info-collapse').addEventListener('click',function(){
-  var body=document.getElementById('info-body'); var hidden=body.style.display==='none';
-  body.style.display=hidden?'':'none'; this.innerHTML=hidden?'&#8211;':'&#43;'; });
+  var willExpand=document.getElementById('info-body').style.display==='none';
+  setInfoCollapsed(!willExpand);
+  if(willExpand&&isMobile()&&state.sheet) setSheet(false);
+});
+window.addEventListener('resize',layoutPanels);
 
-loadProblem(0);
+// Mobile defaults: info collapsed, 2D sheet off — canvas gets the screen.
+if(isMobile()){ setInfoCollapsed(true); setSheet(false); }
+
+var startIdx=0;
+var hashMatch=/p=(\d+)/.exec(location.hash);
+if(hashMatch){ startIdx=Math.max(0,Math.min(PROBLEMS.length-1,parseInt(hashMatch[1],10))); }
+loadProblem(startIdx);
+window.addEventListener('hashchange',function(){
+  var m=/p=(\d+)/.exec(location.hash);
+  if(m){ var n=parseInt(m[1],10); if(n>=0&&n<PROBLEMS.length&&n!==state.problem) loadProblem(n); }
+});
 onResize();
 document.getElementById('loading').style.display='none';
 animate();
