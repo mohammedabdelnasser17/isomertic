@@ -1,0 +1,1569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Intersection of Surfaces — Curves in 3D</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='12' cy='16' r='9' fill='%232563eb'/%3E%3Ccircle cx='20' cy='16' r='9' fill='none' stroke='%23d97706' stroke-width='2'/%3E%3C/svg%3E">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>if (window.tailwind) tailwind.config = { darkMode: 'class' };</script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  html,body{height:100%;height:100dvh;margin:0;font-family:'Inter',system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+  canvas{display:block;width:100%;height:100%;touch-action:none}
+  .no-scrollbar::-webkit-scrollbar{display:none}.no-scrollbar{scrollbar-width:none}
+  .tog{padding:.3rem .6rem;border-radius:.5rem;border:1px solid #cbd5e1;background:#fff;color:#334155;font-size:11px;font-weight:500;cursor:pointer;white-space:nowrap;transition:all .15s}
+  .tog:hover{background:#f8fafc}
+  .tog[data-on="1"]{background:#2563eb;border-color:#2563eb;color:#fff}
+  .dark .tog{background:#1e293b;border-color:#334155;color:#e2e8f0}
+  .dark .tog:hover{background:#334155}
+  .dark .tog[data-on="1"]{background:#2563eb;border-color:#2563eb;color:#fff}
+  .view-btn[data-on="1"]{background:#2563eb!important;border-color:#2563eb!important;color:#fff!important}
+  input[type=range]{-webkit-appearance:none;appearance:none;height:6px;border-radius:9999px;background:#cbd5e1;outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#e11d48;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:pointer}
+  input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#e11d48;border:2px solid #fff;cursor:pointer}
+  .sheet-paper{background:#fdfdf7;color:#1e293b}
+  .step-num{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:9999px;background:#e11d48;color:#fff;font-size:10px;font-weight:700;flex:none;margin-top:1px}
+  button:focus-visible,select:focus-visible,.tog:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+  #axis-hud{position:absolute;right:10px;top:10px;z-index:9;pointer-events:none;border-radius:12px;border:1px solid rgba(148,163,184,.4);background:rgba(255,255,255,.72);backdrop-filter:blur(6px);padding:3px 6px 4px;color:#475569}
+  .dark #axis-hud{background:rgba(15,23,42,.72);color:#cbd5e1;border-color:rgba(51,65,85,.9)}
+  #section-wrap svg{display:block}
+  .eq-line{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10px;line-height:1.35;color:#64748b}
+  .dark .eq-line{color:#94a3b8}
+  #info-keys b{display:inline-flex;align-items:center;justify-content:center;min-width:15px;height:15px;padding:0 2px;border-radius:9999px;background:#0f172a;color:#fff;font-size:9px;font-weight:700;line-height:1;vertical-align:1px}
+  .dark #info-keys b{background:#e2e8f0;color:#0f172a}
+  /* ------- Mobile (narrow phones, or phones held in landscape): big touch
+     targets, full-width bottom sheets ------- */
+  @media (max-width:639px), (max-height:480px){
+    .tog{padding:.55rem .8rem;font-size:12.5px;min-height:40px}
+    #btn-prev,#btn-next,#btn-theme{min-height:40px;min-width:40px;font-size:16px}
+    #problem-select{min-height:40px;font-size:14px;max-width:168px}
+    #info-card{left:8px;right:8px;top:8px;width:auto}
+    #info-title{font-size:14px}
+    #info-body{max-height:46dvh}
+    #info-collapse{min-width:38px;min-height:38px;font-size:17px}
+    #sheet-panel{left:8px;right:8px;bottom:8px;width:auto;max-height:56dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+    #plane-bar{left:8px;right:8px;bottom:8px;width:auto;transform:none;padding-left:.625rem;padding-right:.625rem}
+    #plane-row{gap:6px}
+    #plane-bar button{min-width:42px;min-height:42px;font-size:15px}
+    #plane-readout{font-size:13px;min-width:46px;text-align:right}
+    input[type=range]::-webkit-slider-thumb{width:26px;height:26px}
+    input[type=range]::-moz-range-thumb{width:24px;height:24px}
+    .hintbar{display:none}
+    header{padding-left:8px;padding-right:8px}
+    #axis-hud{display:none}
+    #section-wrap{display:none!important}
+  }
+</style>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 flex flex-col h-full select-none transition-colors duration-200">
+
+<div id="viewer-error" style="position:fixed;inset:0;z-index:999;display:none;align-items:center;justify-content:center;padding:24px;background:#0f172a;color:#f8fafc;font-family:-apple-system,system-ui,sans-serif;text-align:center;">
+  <div style="max-width:380px;background:#1e293b;border:1px solid #334155;border-radius:14px;padding:20px;line-height:1.5;">
+    <div style="font-weight:600;font-size:16px;margin-bottom:8px;">Could Not Load 3D Engine</div>
+    <div style="font-size:13px;color:#cbd5e1;">Check your internet connection and reload the page in Safari or Chrome.</div>
+  </div>
+</div>
+
+<header class="w-full px-1.5 pb-1.5 sm:px-2.5 sm:py-2 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 z-20 shrink-0">
+  <div class="max-w-7xl mx-auto flex flex-col gap-1 sm:gap-1.5">
+    <div class="flex flex-nowrap sm:flex-wrap items-center justify-start sm:justify-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar">
+      <div class="flex flex-none items-center gap-1">
+        <button id="btn-prev" class="px-2 py-1 sm:px-2.5 sm:py-1.5 text-xs sm:text-sm font-semibold rounded-lg border bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer" title="Previous Problem">&#8249;</button>
+        <select id="problem-select" class="px-2 py-1 sm:px-2.5 sm:py-1.5 text-xs sm:text-sm font-medium rounded-lg border bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-600 cursor-pointer max-w-[170px] sm:max-w-[260px]"></select>
+        <button id="btn-next" class="px-2 py-1 sm:px-2.5 sm:py-1.5 text-xs sm:text-sm font-semibold rounded-lg border bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer" title="Next Problem">&#8250;</button>
+        <button id="btn-theme" class="px-2 py-1 sm:px-2.5 sm:py-1.5 text-sm rounded-lg border bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer" title="Toggle Light/Dark Theme">&#9728;</button>
+      </div>
+      <span class="hidden sm:inline-block w-px h-5 bg-slate-300 dark:bg-slate-700 mx-0.5"></span>
+      <div class="flex flex-none items-center gap-1">
+        <button data-view="elevation" class="view-btn tog" data-on="0" aria-pressed="false" aria-label="Elevation view">Elevation</button>
+        <button data-view="plan" class="view-btn tog" data-on="0" aria-pressed="false" aria-label="Plan view">Plan</button>
+        <button data-view="sideL" class="view-btn tog" data-on="0" aria-pressed="false" aria-label="Left side view">Side (L)</button>
+        <button data-view="sideR" class="view-btn tog" data-on="0" aria-pressed="false" aria-label="Right side view">Side (R)</button>
+        <button data-view="iso" class="view-btn tog" data-on="1" aria-pressed="true" aria-label="True isometric view">Iso</button>
+      </div>
+    </div>
+    <div class="flex flex-nowrap sm:flex-wrap items-center justify-start sm:justify-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar">
+      <span class="hidden sm:inline text-[10px] sm:text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500 flex-none">Display</span>
+      <div class="flex flex-none items-center gap-1">
+        <button id="tgl-curve" class="tog" data-on="1" aria-pressed="true" title="Highlight the curve of intersection">Curve</button>
+        <button id="tgl-planes" class="tog" data-on="0" aria-pressed="false" title="Show the auxiliary cutting plane used to construct the curve">Cutting plane</button>
+        <button id="tgl-points" class="tog" data-on="0" aria-pressed="false" title="Mark (and number) the points found in the current cutting plane">Points</button>
+        <button id="tgl-fan" class="tog" data-on="0" aria-pressed="false" title="Show a family of parallel cutting planes with all their construction points — the classic construction figure">Plane fan</button>
+        <button id="tgl-keys" class="tog" data-on="1" aria-pressed="true" title="Mark the highest and lowest points and the ends of the curve">Key points</button>
+        <button id="tgl-cl" class="tog" data-on="1" aria-pressed="true" title="Toggle dash-dot centre / axis lines">CL</button>
+        <button id="tgl-xray" class="tog" data-on="0" aria-pressed="false" title="Make both surfaces translucent so the hidden part of the curve shows through">X-Ray</button>
+        <button id="tgl-grid" class="tog" data-on="1" aria-pressed="true" title="Toggle floor grid">Grid</button>
+        <button id="tgl-sheet" class="tog" data-on="1" aria-pressed="true" title="Show the 2D front view & plan (first angle, like the VI sheets)">2D Sheet</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="viewport" class="relative flex-1 min-h-0 w-full">
+  <!-- Info card -->
+  <section id="info-card" class="absolute left-2 top-2 z-10 w-[min(340px,calc(100vw-16px))] rounded-xl border border-slate-200 dark:border-slate-700 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md shadow-lg overflow-hidden">
+    <div class="flex items-start justify-between gap-2 px-3 pt-2.5 pb-1">
+      <div>
+        <div class="text-[10px] font-bold uppercase tracking-widest text-rose-600 dark:text-rose-400">Chapter VI &middot; Intersection of Surfaces</div>
+        <h1 id="info-title" class="text-sm sm:text-base font-semibold leading-snug"></h1>
+      </div>
+      <button id="info-collapse" class="flex-none px-1.5 py-0.5 text-xs rounded-md border border-slate-300 dark:border-slate-600 text-slate-500 dark:text-slate-300 cursor-pointer" title="Collapse panel">&#8211;</button>
+    </div>
+    <div id="info-body" class="px-3 pb-3 max-h-[52dvh] overflow-y-auto no-scrollbar">
+      <p class="text-xs sm:text-[13px] italic text-slate-600 dark:text-slate-300">Draw the curve of intersection between the two given surfaces.</p>
+      <div id="info-given" class="mt-1.5 flex flex-col gap-1 text-xs sm:text-[13px]"></div>
+      <div id="info-keys" class="mt-1.5 text-[11px] leading-snug text-slate-500 dark:text-slate-400"></div>
+      <div class="mt-2 flex items-center gap-1.5">
+        <span class="text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded bg-rose-600/10 text-rose-700 dark:text-rose-300 border border-rose-600/40">Method</span>
+        <span id="info-method" class="text-xs sm:text-[13px] font-medium"></span>
+      </div>
+      <ol id="info-steps" class="mt-2 flex flex-col gap-1.5 text-xs sm:text-[13px] leading-snug text-slate-700 dark:text-slate-200"></ol>
+      <p id="info-note" class="mt-2 text-[11px] sm:text-xs leading-snug text-slate-500 dark:text-slate-400"></p>
+      <a id="info-sheet" target="_blank" rel="noopener" class="mt-2 inline-block text-[11px] sm:text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline"></a>
+      <p class="mt-1.5 text-[10px] leading-snug text-slate-400 dark:text-slate-500">Surface positions, axis offsets and tangencies follow sheets VI-1&hellip;VI-9 plate by plate (the sheets carry no dimensions, so sizes use a consistent schematic scale). The red curve is solved numerically from the two surface equations shown above and is exact for the model. <b>Iso</b> is a true isometric; parts of the curve hidden by the solids are drawn as thin dashes for the current viewing angle. With the cutting-plane bar open, <b>HP / VP / PP</b> switch the family of parallel cutting planes and the inset shows the true-shape section cut in the current plane.</p>
+    </div>
+  </section>
+
+  <!-- 2D sheet -->
+  <aside id="sheet-panel" class="absolute right-2 bottom-2 z-10 w-[min(330px,calc(100vw-16px))] rounded-lg border border-slate-300 shadow-lg overflow-hidden sheet-paper">
+    <div class="px-2.5 pt-1.5 flex items-center justify-between">
+      <span class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Front view above GL &middot; Plan below &mdash; first angle</span>
+    </div>
+    <div id="sheet-svg-wrap" class="px-1 pb-1"></div>
+  </aside>
+
+  <!-- Cutting plane controls -->
+  <div id="plane-bar" class="absolute left-1/2 -translate-x-1/2 bottom-3 z-10 hidden w-[min(600px,calc(100vw-16px))] rounded-xl border border-slate-200 dark:border-slate-700 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md shadow-lg px-3 py-2">
+    <div class="flex items-start gap-3">
+      <div class="flex-1 min-w-0">
+        <div id="plane-row" class="flex items-center gap-2">
+          <button id="plane-play" class="flex-none w-8 h-8 rounded-full bg-rose-600 text-white text-xs font-bold cursor-pointer" title="Sweep the cutting plane" aria-label="Play or pause the plane sweep" aria-pressed="false">&#9654;</button>
+          <button id="plane-prev" class="flex-none px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-200 cursor-pointer" aria-label="Previous plane position">&#8249;</button>
+          <input id="plane-slider" type="range" class="flex-1 min-w-0" step="0.02" aria-label="Cutting plane position">
+          <button id="plane-next" class="flex-none px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-200 cursor-pointer" aria-label="Next plane position">&#8250;</button>
+          <span id="plane-readout" class="flex-none text-xs font-semibold text-rose-600 dark:text-rose-400 tabular-nums"></span>
+        </div>
+        <div class="mt-1.5 flex flex-wrap items-center gap-1">
+          <span class="text-[9.5px] font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500 mr-0.5">Cut plane&nbsp;&#8741;</span>
+          <button class="ax-btn tog" data-aux="y" data-on="1" aria-pressed="true" aria-label="Horizontal planes, parallel to HP" title="Horizontal planes, parallel to the HP — the method used on the plate">HP</button>
+          <button class="ax-btn tog" data-aux="z" data-on="0" aria-pressed="false" aria-label="Frontal planes, parallel to VP" title="Frontal planes, parallel to the VP">VP</button>
+          <button class="ax-btn tog" data-aux="x" data-on="0" aria-pressed="false" aria-label="Profile planes, parallel to PP" title="Profile planes, parallel to the PP">PP</button>
+          <button id="plane-reset" class="tog ml-1" title="Back to the plane family the plate uses">Plate method</button>
+        </div>
+        <div id="plane-caption" class="mt-1 text-[11px] leading-snug text-slate-500 dark:text-slate-400"></div>
+      </div>
+      <div id="section-wrap" class="flex-none flex flex-col items-center gap-0.5">
+        <span class="text-[8.5px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">Section &#183; true shape</span>
+        <div id="section-svg" class="rounded-md border border-slate-300 dark:border-slate-600 bg-white/80 dark:bg-slate-800/70"></div>
+        <span id="section-cap" class="text-[9px] text-slate-400 dark:text-slate-500"></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="hintbar absolute left-2 bottom-2 z-10 text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500 pointer-events-none">Drag to orbit &middot; Scroll / pinch to zoom &middot; Right-drag to pan</div>
+  <div id="axis-hud" role="img" aria-label="Axis indicator for the current view">
+    <svg id="axis-svg" width="86" height="82" viewBox="0 0 86 82" aria-hidden="true"></svg>
+    <div id="axis-hud-label" class="text-center text-[8.5px] font-bold uppercase tracking-widest" style="margin-top:-3px">iso</div>
+  </div>
+  <div id="loading" class="absolute inset-0 z-10 flex items-center justify-center pointer-events-none">
+    <div class="text-sm font-medium text-slate-500 dark:text-slate-400 bg-white/80 dark:bg-slate-900/80 rounded-full px-4 py-2 border border-slate-200 dark:border-slate-700">Building surfaces&hellip;</div>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+<script>
+/* ============================================================
+   CORE MATHS (pure JS, no DOM/Three) — also exercised by the
+   Node verification harness. Units are schematic ("units").
+   Solid types:
+     sphere {c:[x,y,z],R,hemi}        vcyl {cx,cz,r,y0,y1}
+     vcone  {cx,cz,apexY,baseY,baseR} hcylx{cy,cz,r,x0,x1}
+     hcylz  {cx,cy,r,z0,z1}           hconex{cy,cz,apexX,baseX,baseR}
+   ============================================================ */
+function vsub(a,b){return [a[0]-b[0],a[1]-b[1],a[2]-b[2]];}
+function vlen(a){return Math.hypot(a[0],a[1],a[2]);}
+
+function implicit(s,p){
+  const dx=p[0],dy=p[1],dz=p[2];
+  switch(s.type){
+    case 'sphere': { const d=vsub(p,s.c); return vlen(d)-s.R; }
+    case 'vcyl': return Math.hypot(dx-s.cx,dz-s.cz)-s.r;
+    case 'vcone': { const r=s.baseR*(s.apexY-dy)/(s.apexY-s.baseY); return Math.hypot(dx-s.cx,dz-s.cz)-r; }
+    case 'hcylx': return Math.hypot(dy-s.cy,dz-s.cz)-s.r;
+    case 'hcylz': return Math.hypot(dx-s.cx,dy-s.cy)-s.r;
+    case 'hconex': { const r=s.baseR*(dx-s.apexX)/(s.baseX-s.apexX); return Math.hypot(dy-s.cy,dz-s.cz)-r; }
+    case 'vault': {
+      const side=Math.abs(p[0]-s.cx)-s.r;
+      const top=Math.hypot(p[0]-s.cx, Math.max(p[1]-s.springY,0))-s.r;
+      return Math.max(side, top, -p[1], p[2]-s.z1, s.z0-p[2]);
+    }
+  }
+  return 0;
+}
+function inRange(s,p){
+  const eps=1e-3, dx=p[0],dy=p[1],dz=p[2];
+  switch(s.type){
+    case 'sphere': return !s.hemi || dy>=s.c[1]-eps;
+    case 'vcyl': return dy>=s.y0-eps && dy<=s.y1+eps;
+    case 'vcone': return dy>=s.baseY-eps && dy<=s.apexY+eps;
+    case 'hcylx': return dx>=s.x0-eps && dx<=s.x1+eps;
+    case 'hcylz': return dz>=s.z0-eps && dz<=s.z1+eps;
+    case 'hconex': return dx>=s.apexX-eps && dx<=s.baseX+eps;
+    case 'vault': return dy>=-eps && dz>=s.z0-eps && dz<=s.z1+eps;
+  }
+  return true;
+}
+function samplePoint(s,u,v){
+  const th=2*Math.PI*u, ct=Math.cos(th), st=Math.sin(th);
+  switch(s.type){
+    case 'sphere': { const phi=Math.acos(Math.max(-1,Math.min(1,1-2*(s.hemi? v*0.5 : v)))); const sp=Math.sin(phi);
+      return [s.c[0]+s.R*sp*ct, s.c[1]+s.R*Math.cos(phi), s.c[2]+s.R*sp*st]; }
+    case 'vcyl': return [s.cx+s.r*ct, s.y0+v*(s.y1-s.y0), s.cz+s.r*st];
+    case 'vcone': { const y=s.baseY+v*(s.apexY-s.baseY); const r=s.baseR*(s.apexY-y)/(s.apexY-s.baseY);
+      return [s.cx+r*ct, y, s.cz+r*st]; }
+    case 'hcylx': return [s.x0+v*(s.x1-s.x0), s.cy+s.r*ct, s.cz+s.r*st];
+    case 'hcylz': return [s.cx+s.r*ct, s.cy+s.r*st, s.z0+v*(s.z1-s.z0)];
+    case 'hconex': { const x=s.apexX+v*(s.baseX-s.apexX); const r=s.baseR*(x-s.apexX)/(s.baseX-s.apexX);
+      return [x, s.cy+r*ct, s.cz+r*st]; }
+    case 'vault': { const z=s.z0+v*(s.z1-s.z0);
+      const side=s.springY, arcLen=Math.PI*s.r, bot=2*s.r;
+      let d=u*(2*side+arcLen+bot);
+      if(d<side) return [s.cx-s.r, d, z];
+      d-=side;
+      if(d<arcLen){ const a=Math.PI-(d/s.r); return [s.cx+s.r*Math.cos(a), s.springY+s.r*Math.sin(a), z]; }
+      d-=arcLen;
+      if(d<side) return [s.cx+s.r, s.springY-d, z];
+      d-=side;
+      return [s.cx+s.r-d, 0, z]; }
+  }
+  return [0,0,0];
+}
+/* Curve of intersection: sample surface A on a (u,v) grid, bisect
+   every grid edge where surface B's implicit function changes sign,
+   then chain the points into ordered segments. */
+function computeCurve(solA, solB){
+  const NU=220, NV=150;
+  const F=[];
+  for(let i=0;i<NU;i++){ F.push([]);
+    for(let j=0;j<NV;j++){ const p=samplePoint(solA,i/NU,j/(NV-1)); F[i].push(inRange(solB,p)? implicit(solB,p) : NaN); }
+  }
+  function fAt(u,v){ const p=samplePoint(solA,u,v); return inRange(solB,p)? implicit(solB,p) : NaN; }
+  function bisectPt(u1,v1,u2,v2,f1){
+    let a=[u1,v1], b=[u2,v2], fa=f1;
+    for(let k=0;k<28;k++){ const m=[(a[0]+b[0])/2,(a[1]+b[1])/2]; const fm=fAt(m[0],m[1]);
+      if(!isFinite(fm)) break;
+      if((fa<0&&fm<0)||(fa>0&&fm>0)){ a=m; fa=fm; } else b=m; }
+    return samplePoint(solA,(a[0]+b[0])/2,(a[1]+b[1])/2);
+  }
+  const sign=(f)=> !isFinite(f)? 0 : (f<0? -1 : 1);
+  // nodes: one per sign-crossing grid edge. H edges (i,j)->(i+1,j); V edges (i,j)->(i,j+1)
+  const nodes=[], adj=[];
+  const hedge=new Map(), vedge=new Map();
+  function crossing(kind,i,j){
+    const map = kind==='H'? hedge : vedge, key=i+','+j;
+    if(map.has(key)) return map.get(key);
+    let node=-1;
+    const i2=(i+1)%NU;
+    const f1=F[i][j], f2= kind==='H'? F[i2][j] : F[i][j+1];
+    if(sign(f1)!==0 && sign(f2)!==0 && sign(f1)!==sign(f2)){
+      const u1=i/NU, v1=j/(NV-1);
+      const u2= kind==='H'? (i+1)/NU : u1, v2= kind==='H'? v1 : (j+1)/(NV-1);
+      const p=bisectPt(u1,v1,u2,v2,f1);
+      if(inRange(solA,p)&&inRange(solB,p)){ node=nodes.length; nodes.push(p); adj.push([]); }
+    }
+    map.set(key,node); return node;
+  }
+  function link(a,b){ if(a>=0&&b>=0&&a!==b){ adj[a].push(b); adj[b].push(a); } }
+  // marching squares over cells
+  for(let i=0;i<NU;i++){ const iR=(i+1)%NU;
+    for(let j=0;j<NV-1;j++){
+      const bottom=crossing('H',i,j), right=crossing('V',iR,j), top=crossing('H',i,j+1), left=crossing('V',i,j);
+      const cr=[bottom,right,top,left].filter(n=>n>=0);
+      if(cr.length===2){ link(cr[0],cr[1]); }
+      else if(cr.length===4){
+        const uc=((i+0.5)/NU), vc=((j+0.5)/(NV-1));
+        const fc=fAt(uc,vc);
+        const sameAsBL = isFinite(fc) && ((fc<0)===(F[i][j]<0));
+        if(sameAsBL){ link(bottom,right); link(top,left); } else { link(bottom,left); link(right,top); }
+      }
+    }
+  }
+  // walk the graph into ordered polylines
+  const visited=new Set(), segs=[];
+  function ekey(a,b){ return a<b? a+'_'+b : b+'_'+a; }
+  function walk(start){
+    const path=[start]; let prev=-1, cur=start, closed=false;
+    for(;;){
+      let nxt=-1;
+      for(const nb of adj[cur]){
+        if(nb===prev) continue;
+        if(visited.has(ekey(cur,nb))) continue;
+        nxt=nb; break;
+      }
+      if(nxt<0) break;
+      visited.add(ekey(cur,nxt));
+      if(nxt===start){ closed=true; break; }
+      path.push(nxt); prev=cur; cur=nxt;
+    }
+    return {pts:path.map(n=>nodes[n]), closed};
+  }
+  // open paths first (degree-1 nodes lie on the surface boundary, e.g. a base rim)
+  for(let n=0;n<nodes.length;n++){ if(adj[n].length===1){
+    const s=walk(n); if(s.pts.length>=4) segs.push(s); } }
+  for(let n=0;n<nodes.length;n++){ if(adj[n].length>=2){
+    let hasUnvisited=false;
+    for(const nb of adj[n]) if(!visited.has(ekey(n,nb))){ hasUnvisited=true; break; }
+    if(!hasUnvisited) continue;
+    const s=walk(n); if(s.pts.length>=4) segs.push(s); } }
+  // Tangency loops can return to their starting point through a numerically
+  // distinct node: stitch them shut when the ends practically coincide.
+  segs.forEach(function(s){
+    if(s.closed || s.pts.length<4) return;
+    const a=s.pts[0], b=s.pts[s.pts.length-1];
+    if(Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])<0.02){ s.closed=true; s.pts.pop(); }
+  });
+  return segs;
+}
+/* Section of one solid by an auxiliary plane coord[axis]=t.
+   Returns [{pts,closed}] polylines (circle / generators / branches). */
+function circlePts(centre, r, axA, axB, n){
+  const pts=[]; const c=[centre[0],centre[1],centre[2]];
+  for(let i=0;i<n;i++){ const a=2*Math.PI*i/n; const p=[c[0],c[1],c[2]];
+    p[axA]+=r*Math.cos(a); p[axB]+=r*Math.sin(a); pts.push(p); }
+  return {pts, closed:true};
+}
+function planeTraces(s,axis,t){
+  const out=[], ai={x:0,y:1,z:2}[axis];
+  const o1=(ai+1)%3, o2=(ai+2)%3;
+  function circ(centre,r){ if(r>0) out.push(circlePts(centre,r,o1,o2,72)); }
+  function genLine(fixedVals){ out.push({pts:[fixedVals[0],fixedVals[1]],closed:false}); }
+  switch(s.type){
+    case 'sphere': { const d=t-s.c[ai]; if(Math.abs(d)<s.R){
+        const c=[s.c[0],s.c[1],s.c[2]]; c[ai]=t; const rr=Math.sqrt(s.R*s.R-d*d);
+        if(s.hemi && axis==='y'){ if(d>=-1e-9) circ(c,rr); }
+        else if(s.hemi){ // semicircle section: keep the half with y >= centre y
+          const a0=o1===1? -Math.PI/2 : 0, a1=o1===1? Math.PI/2 : Math.PI;
+          const pts=[];
+          for(let i=0;i<=48;i++){ const a=a0+(a1-a0)*i/48; const p=[c[0],c[1],c[2]];
+            p[o1]+=rr*Math.cos(a); p[o2]+=rr*Math.sin(a); pts.push(p); }
+          out.push({pts,closed:true});
+        } else circ(c,rr); } break; }
+    case 'vcyl':
+      if(axis==='y'){ if(t>=s.y0&&t<=s.y1) circ([s.cx,t,s.cz],s.r); }
+      else if(axis==='x'){ const d=t-s.cx; if(Math.abs(d)<s.r){ const dz=Math.sqrt(s.r*s.r-d*d);
+        genLine([[t,s.y0,s.cz-dz],[t,s.y1,s.cz-dz]]); genLine([[t,s.y0,s.cz+dz],[t,s.y1,s.cz+dz]]); } }
+      else { const d=t-s.cz; if(Math.abs(d)<s.r){ const dx=Math.sqrt(s.r*s.r-d*d);
+        genLine([[s.cx-dx,s.y0,t],[s.cx+dx,s.y0,t]]); genLine([[s.cx-dx,s.y1,t],[s.cx+dx,s.y1,t]]); } }
+      break;
+    case 'vcone':
+      if(axis==='y'){ if(t>=s.baseY&&t<=s.apexY) circ([s.cx,t,s.cz], s.baseR*(s.apexY-t)/(s.apexY-s.baseY)); }
+      else { const axc = axis==='x'? s.cx : s.cz; const d=t-axc; const up=[],dn=[];
+        for(let y=s.baseY;y<=s.apexY+1e-9;y+=0.08){ const r=s.baseR*(s.apexY-y)/(s.apexY-s.baseY);
+          if(r>=Math.abs(d)){ const q=Math.sqrt(Math.max(0,r*r-d*d));
+            const p1=[0,0,0],p2=[0,0,0]; p1[ai]=t; p2[ai]=t; p1[1]=y; p2[1]=y; p1[o1]=axc-q; p2[o1]=axc+q; up.unshift(p1); dn.push(p2);} }
+        if(up.length>1) out.push({pts:up,closed:false}); if(dn.length>1) out.push({pts:dn,closed:false}); }
+      break;
+    case 'hcylx':
+      if(axis==='x'){ if(t>=s.x0&&t<=s.x1) circ([t,s.cy,s.cz],s.r); }
+      else if(axis==='y'){ const d=t-s.cy; if(Math.abs(d)<s.r){ const dz=Math.sqrt(s.r*s.r-d*d);
+        genLine([[s.x0,t,s.cz-dz],[s.x1,t,s.cz-dz]]); genLine([[s.x0,t,s.cz+dz],[s.x1,t,s.cz+dz]]); } }
+      else { const d=t-s.cz; if(Math.abs(d)<s.r){ const dy=Math.sqrt(s.r*s.r-d*d);
+        genLine([[s.x0,s.cy-dy,t],[s.x1,s.cy-dy,t]]); genLine([[s.x0,s.cy+dy,t],[s.x1,s.cy+dy,t]]); } }
+      break;
+    case 'hcylz':
+      if(axis==='z'){ if(t>=s.z0&&t<=s.z1) circ([s.cx,s.cy,t],s.r); }
+      else if(axis==='x'){ const d=t-s.cx; if(Math.abs(d)<s.r){ const dy=Math.sqrt(s.r*s.r-d*d);
+        genLine([[t,s.cy-dy,s.z0],[t,s.cy+dy,s.z0]]); genLine([[t,s.cy-dy,s.z1],[t,s.cy+dy,s.z1]]); } }
+      else { const d=t-s.cy; if(Math.abs(d)<s.r){ const dx=Math.sqrt(s.r*s.r-d*d);
+        genLine([[s.cx-dx,t,s.z0],[s.cx+dx,t,s.z0]]); genLine([[s.cx-dx,t,s.z1],[s.cx+dx,t,s.z1]]); } }
+      break;
+    case 'hconex':
+      if(axis==='x'){ if(t>=s.apexX&&t<=s.baseX) circ([t,s.cy,s.cz], s.baseR*(t-s.apexX)/(s.baseX-s.apexX)); }
+      else { const axc = axis==='y'? s.cy : s.cz; const d=t-axc; const up=[],dn=[];
+        for(let x=s.apexX;x<=s.baseX+1e-9;x+=0.08){ const r=s.baseR*(x-s.apexX)/(s.baseX-s.apexX);
+          if(r>=Math.abs(d)){ const q=Math.sqrt(Math.max(0,r*r-d*d));
+            const p1=[0,0,0],p2=[0,0,0]; p1[0]=x; p2[0]=x; p1[ai]=t; p2[ai]=t; p1[o1]=axc-q; p2[o1]=axc+q; up.push(p1); dn.push(p2);} }
+        if(up.length>1) out.push({pts:up,closed:false}); if(dn.length>1) out.push({pts:dn,closed:false}); }
+      break;
+    case 'vault':
+      if(axis==='z'){ if(t>=s.z0&&t<=s.z1){ const pts=[[s.cx-s.r,0,t],[s.cx-s.r,s.springY,t]];
+        for(let i=1;i<24;i++){ const a=Math.PI-(Math.PI*i/24); pts.push([s.cx+s.r*Math.cos(a), s.springY+s.r*Math.sin(a), t]); }
+        pts.push([s.cx+s.r,s.springY,t],[s.cx+s.r,0,t]);
+        out.push({pts,closed:true}); } }
+      else if(axis==='y'){ if(t>=0&&t<=s.springY+s.r){ const hw=t<=s.springY? s.r : Math.sqrt(Math.max(0,s.r*s.r-(t-s.springY)*(t-s.springY)));
+        out.push({pts:[[s.cx-hw,t,s.z1],[s.cx+hw,t,s.z1],[s.cx+hw,t,s.z0],[s.cx-hw,t,s.z0]],closed:true}); } }
+      else { const dxv=t-s.cx; if(Math.abs(dxv)<=s.r){ const top=s.springY+Math.sqrt(Math.max(0,s.r*s.r-dxv*dxv));
+        out.push({pts:[[t,0,s.z0],[t,top,s.z0],[t,top,s.z1],[t,0,s.z1]],closed:true}); } }
+      break;
+  }
+  return out;
+}
+/* Points where the computed curve crosses the plane coord[axis]=t */
+function planeCurvePoints(segments,axis,t){
+  const ai={x:0,y:1,z:2}[axis], out=[];
+  for(const seg of segments){
+    const P=seg.pts, n=P.length, m=seg.closed? n : n-1;
+    for(let i=0;i<m;i++){ const a=P[i], b=P[(i+1)%n]; const da=a[ai]-t, db=b[ai]-t;
+      if(da===0){ out.push(a.slice()); continue; }
+      if((da<0)!==(db<0)){ const f=da/(da-db);
+        out.push([a[0]+f*(b[0]-a[0]), a[1]+f*(b[1]-a[1]), a[2]+f*(b[2]-a[2])]); } }
+  }
+  // dedupe close
+  const res=[];
+  for(const p of out){ if(!res.some(q=>vlen(vsub(p,q))<1e-3)) res.push(p); }
+  return res;
+}
+/* Ray from a curve point toward the viewer: is any solid surface in front of it? */
+function rayRoots(s,p,d){
+  const roots=[], add=(t)=>{ if(isFinite(t)&&t>1e-3) roots.push(t); };
+  const quad=(A,B,C,check)=>{ if(Math.abs(A)<1e-12) return; const disc=B*B-4*A*C; if(disc<0) return;
+    const sq=Math.sqrt(disc);
+    // A line of sight that only grazes the surface (chord shorter than ~0.02
+    // units, e.g. looking straight along a wall onto its springing line) is
+    // treated as tangent, not as an occlusion; this keeps hidden/visible
+    // flags stable for curve points lying on the solid itself.
+    if(sq/Math.abs(A)<0.02) return;
+    add((-B-sq)/(2*A)); add((-B+sq)/(2*A)); };
+  const at=(t)=>[p[0]+d[0]*t,p[1]+d[1]*t,p[2]+d[2]*t];
+  switch(s.type){
+    case 'sphere': { const o=vsub(p,s.c); quad(1,2*(o[0]*d[0]+o[1]*d[1]+o[2]*d[2]), o[0]*o[0]+o[1]*o[1]+o[2]*o[2]-s.R*s.R); break; }
+    case 'vcyl': { const ox=p[0]-s.cx, oz=p[2]-s.cz;
+      quad(d[0]*d[0]+d[2]*d[2], 2*(ox*d[0]+oz*d[2]), ox*ox+oz*oz-s.r*s.r);
+      roots.forEach((t,i)=>{ const q=at(t); if(q[1]<s.y0-1e-6||q[1]>s.y1+1e-6) roots[i]=-1; });
+      if(Math.abs(d[1])>1e-12){ [s.y0,s.y1].forEach(cy=>{ const t=(cy-p[1])/d[1]; const q=at(t);
+        if(t>1e-3&&Math.hypot(q[0]-s.cx,q[2]-s.cz)<=s.r-1e-4) roots.push(t); }); }
+      break; }
+    case 'vcone': { const k=s.baseR/(s.apexY-s.baseY); const ox=p[0]-s.cx, oz=p[2]-s.cz, oy=p[1]-s.apexY;
+      quad(d[0]*d[0]+d[2]*d[2]-k*k*d[1]*d[1], 2*(ox*d[0]+oz*d[2]+k*k*oy*d[1]), ox*ox+oz*oz-k*k*oy*oy);
+      roots.forEach((t,i)=>{ const q=at(t); if(q[1]<s.baseY-1e-6||q[1]>s.apexY+1e-6) roots[i]=-1; });
+      if(Math.abs(d[1])>1e-12){ const t=(s.baseY-p[1])/d[1]; const q=at(t);
+        if(t>1e-3&&Math.hypot(q[0]-s.cx,q[2]-s.cz)<=s.baseR-1e-4) roots.push(t); }
+      break; }
+    case 'hcylx': { const oy=p[1]-s.cy, oz=p[2]-s.cz;
+      quad(d[1]*d[1]+d[2]*d[2], 2*(oy*d[1]+oz*d[2]), oy*oy+oz*oz-s.r*s.r);
+      roots.forEach((t,i)=>{ const q=at(t); if(q[0]<s.x0-1e-6||q[0]>s.x1+1e-6) roots[i]=-1; });
+      if(Math.abs(d[0])>1e-12){ [s.x0,s.x1].forEach(cx=>{ const t=(cx-p[0])/d[0]; const q=at(t);
+        if(t>1e-3&&Math.hypot(q[1]-s.cy,q[2]-s.cz)<=s.r-1e-4) roots.push(t); }); }
+      break; }
+    case 'hcylz': { const ox=p[0]-s.cx, oy=p[1]-s.cy;
+      quad(d[0]*d[0]+d[1]*d[1], 2*(ox*d[0]+oy*d[1]), ox*ox+oy*oy-s.r*s.r);
+      roots.forEach((t,i)=>{ const q=at(t); if(q[2]<s.z0-1e-6||q[2]>s.z1+1e-6) roots[i]=-1; });
+      if(Math.abs(d[2])>1e-12){ [s.z0,s.z1].forEach(cz=>{ const t=(cz-p[2])/d[2]; const q=at(t);
+        if(t>1e-3&&Math.hypot(q[0]-s.cx,q[1]-s.cy)<=s.r-1e-4) roots.push(t); }); }
+      break; }
+    case 'hconex': { const k=s.baseR/(s.baseX-s.apexX); const oy=p[1]-s.cy, oz=p[2]-s.cz, ox=p[0]-s.apexX;
+      quad(d[1]*d[1]+d[2]*d[2]-k*k*d[0]*d[0], 2*(oy*d[1]+oz*d[2]-k*k*ox*d[0]), oy*oy+oz*oz-k*k*ox*ox);
+      roots.forEach((t,i)=>{ const q=at(t); if(q[0]<s.apexX-1e-6||q[0]>s.baseX+1e-6) roots[i]=-1; });
+      if(Math.abs(d[0])>1e-12){ const t=(s.baseX-p[0])/d[0]; const q=at(t);
+        if(t>1e-3&&Math.hypot(q[1]-s.cy,q[2]-s.cz)<=s.baseR-1e-4) roots.push(t); }
+      break; }
+    case 'vault': {
+      // Open shell: only the two walls and the half-cylinder top exist.
+      if(Math.abs(d[0])>1e-12){ [s.cx-s.r,s.cx+s.r].forEach(px=>{ const t=(px-p[0])/d[0]; const q=at(t);
+        if(t>1e-3&&q[1]>=-1e-6&&q[1]<=s.springY+1e-6&&q[2]>=s.z0-1e-6&&q[2]<=s.z1+1e-6) roots.push(t); }); }
+      { const ox=p[0]-s.cx, oy=p[1]-s.springY;
+        quad(d[0]*d[0]+d[1]*d[1], 2*(ox*d[0]+oy*d[1]), ox*ox+oy*oy-s.r*s.r);
+        roots.forEach((t,i)=>{ const q=at(t); if(q[1]<s.springY-1e-6||q[2]<s.z0-1e-6||q[2]>s.z1+1e-6) roots[i]=-1; }); }
+      break; }
+  }
+  return roots.filter(t=>t>0);
+}
+function isOccluded(p, viewerDir, solids){
+  return solids.some(s=>rayRoots(s,p,viewerDir).length>0);
+}
+/* Median filter over visible/hidden flags (1 = visible). Points that only
+   graze a surface flip class from one sample to the next; a 5-sample median
+   removes those one- and two-point flips while keeping real boundaries. */
+function smoothVis(vis,closed){
+  const n=vis.length;
+  if(n<3) return vis.slice();
+  let out=vis.slice();
+  for(let pass=0;pass<2;pass++){
+    const src=out.slice();
+    for(let i=0;i<n;i++){
+      if(!closed&&(i===0||i===n-1)){ out[i]=src[i]; continue; }
+      let sum=0;
+      for(let k=-2;k<=2;k++){
+        const j=closed?(i+k+n)%n:Math.min(n-1,Math.max(0,i+k));
+        sum+=src[j]?1:0;
+      }
+      out[i]=sum>=3?1:0;
+    }
+  }
+  return out;
+}
+function solidBBox(s){
+  switch(s.type){
+    case 'sphere': return [[s.c[0]-s.R,s.c[1]-(s.hemi?0:s.R),s.c[2]-s.R],[s.c[0]+s.R,s.c[1]+s.R,s.c[2]+s.R]];
+    case 'vcyl': return [[s.cx-s.r,s.y0,s.cz-s.r],[s.cx+s.r,s.y1,s.cz+s.r]];
+    case 'vcone': return [[s.cx-s.baseR,s.baseY,s.cz-s.baseR],[s.cx+s.baseR,s.apexY,s.cz+s.baseR]];
+    case 'hcylx': return [[s.x0,s.cy-s.r,s.cz-s.r],[s.x1,s.cy+s.r,s.cz+s.r]];
+    case 'hcylz': return [[s.cx-s.r,s.cy-s.r,s.z0],[s.cx+s.r,s.cy+s.r,s.z1]];
+    case 'hconex': return [[s.apexX,s.cy-s.baseR,s.cz-s.baseR],[s.baseX,s.cy+s.baseR,s.cz+s.baseR]];
+    case 'vault': return [[s.cx-s.r,0,s.z0],[s.cx+s.r,s.springY+s.r,s.z1]];
+  }
+}
+function axisSegment(s,ext){
+  switch(s.type){
+    case 'sphere': return [[s.c[0],s.c[1]-s.R-ext,s.c[2]],[s.c[0],s.c[1]+s.R+ext,s.c[2]]];
+    case 'vcyl': return [[s.cx,s.y0-ext,s.cz],[s.cx,s.y1+ext,s.cz]];
+    case 'vcone': return [[s.cx,s.baseY-ext,s.cz],[s.cx,s.apexY+ext,s.cz]];
+    case 'hcylx': return [[s.x0-ext,s.cy,s.cz],[s.x1+ext,s.cy,s.cz]];
+    case 'hcylz': return [[s.cx,s.cy,s.z0-ext],[s.cx,s.cy,s.z1+ext]];
+    case 'hconex': return [[s.apexX-ext,s.cy,s.cz],[s.baseX+ext,s.cy,s.cz]];
+    case 'vault': return [[s.cx,s.springY,s.z0-ext],[s.cx,s.springY,s.z1+ext]];
+  }
+}
+/* What kind of trace does a plane coord[axis] = t cut from solid s?
+   Used to explain why a plane family is (or is not) a good choice. */
+function sectionKind(s,axis){
+  switch(s.type){
+    case 'sphere': return (s.hemi&&axis!=='y')?'semicircle':'circle';
+    case 'vcyl': return axis==='y'?'circle':'two generators';
+    case 'vcone': return axis==='y'?'circle':'hyperbola';
+    case 'hcylx': return axis==='x'?'circle':'two generators';
+    case 'hcylz': return axis==='z'?'circle':'two generators';
+    case 'hconex': return axis==='x'?'circle':'hyperbola';
+    case 'vault': return axis==='z'?'vault profile':'rectangle';
+  }
+  return 'section';
+}
+/* Plain-text surface equation for the info card */
+function fmt2(v){ return (Math.round(v*100)/100).toFixed(2); }
+function sqTerm(name,c){ var a=fmt2(Math.abs(c)); return Math.abs(c)<0.005? name+'²' : '('+name+(c>0?' − ':' + ')+a+')²'; }
+function surfaceEq(s){
+  switch(s.type){
+    case 'sphere': return sqTerm('x',s.c[0])+' + '+sqTerm('y',s.c[1])+' + '+sqTerm('z',s.c[2])+' = '+fmt2(s.R)+'²'+(s.hemi?',  y ≥ '+fmt2(s.c[1]):'');
+    case 'vcyl': return sqTerm('x',s.cx)+' + '+sqTerm('z',s.cz)+' = '+fmt2(s.r)+'²,  '+fmt2(s.y0)+' ≤ y ≤ '+fmt2(s.y1);
+    case 'vcone': return sqTerm('x',s.cx)+' + '+sqTerm('z',s.cz)+' = r(y)²,  r(y) = '+fmt2(s.baseR)+'·('+fmt2(s.apexY)+' − y)/'+fmt2(s.apexY-s.baseY);
+    case 'hcylx': return sqTerm('y',s.cy)+' + '+sqTerm('z',s.cz)+' = '+fmt2(s.r)+'²';
+    case 'hcylz': return sqTerm('x',s.cx)+' + '+sqTerm('y',s.cy)+' = '+fmt2(s.r)+'²,  '+fmt2(s.z0)+' ≤ z ≤ '+fmt2(s.z1);
+    case 'hconex': return sqTerm('y',s.cy)+' + '+sqTerm('z',s.cz)+' = r(x)²,  r(x) = '+fmt2(s.baseR)+'·(x − '+fmt2(s.apexX)+')/'+fmt2(s.baseX-s.apexX);
+    case 'vault': return sqTerm('x',s.cx)+' + '+sqTerm('y',s.springY)+' = '+fmt2(s.r)+'² (crown),  |x − '+fmt2(s.cx)+'| = '+fmt2(s.r)+' (walls)';
+  }
+  return '';
+}
+
+/* ================= PROBLEMS (after sheets VI-1 … VI-7) ================= */
+const PROBLEMS=[
+{ id:'VI-1a', title:'VI-1 (left) · Hemisphere ∩ Vertical Cylinder',
+  sheet:'assets/sheets/vi-1.png', sheetLabel:'Source sheet VI-1 (left problem)',
+  solids:[ {type:'sphere',c:[0,0,0],R:3.2,hemi:true,label:'Φ₁',name:'Hemisphere, centre M on HP, R 3.2',color:0x4f7dd1,css:'#2563eb'},
+           {type:'vcyl',cx:1.6,cz:0,r:1.6,y0:0,y1:4.8,label:'Φ₂',name:'Vertical cylinder r = R/2, axis offset x = r from M, base on HP, top 1.5R above HP',color:0xe08a2e,css:'#d97706'} ],
+  sample:1, aux:{axis:'y',min:0.2,max:3.4,def:1.9}, isoDir:[-1,0.8,1],
+  method:'Cutting-plane method — horizontal planes',
+  steps:['In plan, M′ lies on the cylinder circle and the two circles are internally tangent at the rightmost base point — so r = R/2 and the axis offset equals r. Both bases lie on HP.',
+         'Pass horizontal planes (parallel to HP) through both surfaces. Each cuts Φ₁ in a circle and Φ₂ in a circle of radius r.',
+         'Crossings of the two circles in each plane are points of the curve. Repeat at several heights and join smoothly — the curve closes around the cylinder on the dome.',
+         'The lowest points of the curve lie in the frontal plane through the two axes; the highest lie near the dome top, on the generator nearest M.'],
+  note:'Exact relations to notice in plan: M′L′ = r (the sphere centre is on the cylinder) and the circles are internally tangent at the base point level with M.' },
+{ id:'VI-1b', title:'VI-1 (right) · Sphere ∩ Sphere',
+  sheet:'assets/sheets/vi-1.png', sheetLabel:'Source sheet VI-1 (right problem)',
+  solids:[ {type:'sphere',c:[-1.18,3.15,0],R:1.97,label:'Φ₁',name:'Sphere Ø3.94, centre N (lower, left)',color:0x4f7dd1,css:'#2563eb'},
+           {type:'sphere',c:[1.17,3.92,0],R:3.15,label:'Φ₂',name:'Sphere Ø6.3, centre M (higher, right), same depth as N',color:0xe08a2e,css:'#d97706'} ],
+  sample:0, aux:{axis:'y',min:0.9,max:5.2,def:2.9}, isoDir:[-1,0.8,1],
+  method:'Cutting-plane method — and a special case',
+  steps:['Centres N and M share the same depth (their plans lie on one horizontal line) but differ in x and in height above HP, as the two views show.',
+         'Horizontal planes cut both spheres in circles; the two crossings in each plane are points of the curve.',
+         'Special case: two spheres always intersect in a circle, lying in the plane perpendicular to the line of centres (the radical plane).',
+         'Here that plane is inclined because the centres differ in height as well as sideways, so the circular curve is skew to every principal plane.'],
+  note:'Neither sphere touches HP in the sheet — both centres are drawn above GL. The curve radius follows from the two radii and the centre distance.' },
+{ id:'VI-2a', title:'VI-2 (left) · Cone ∩ Cone',
+  sheet:'assets/sheets/vi-2.png', sheetLabel:'Source sheet VI-2 (left problem)',
+  solids:[ {type:'vcone',cx:-0.3375,cz:0,apexY:6.20,baseY:0,baseR:2.70,label:'Φ₁',name:'Cone, apex S (taller, H 6.20), base Ø5.40',color:0x4f7dd1,css:'#2563eb'},
+           {type:'vcone',cx:0.3375,cz:0,apexY:5.50,baseY:0,baseR:3.375,label:'Φ₂',name:'Cone, apex V (lower, H 5.50), base Ø6.75 — bases internally tangent in plan',color:0xe08a2e,css:'#d97706'} ],
+  sample:0, aux:{axis:'y',min:0.3,max:5.2,def:2.0}, isoDir:[-1,0.8,1],
+  method:'Cutting-plane method — horizontal planes',
+  steps:['The base circles in plan are internally tangent at the leftmost point, and both triangles share that base point in elevation — so the axis offset is R₂−R₁ = 0.675 and both centres lie in one frontal plane.',
+         'Horizontal planes cut each cone in a circle, radii shrinking linearly toward the different apex heights (S at 6.20, V at 5.50).',
+         'At the base the Φ₁ section lies wholly inside Φ₂; higher up the shrinking rates differ and the two circles cross in two points. The crossings trace one closed loop from the shared base tangent point up both sides and back through the upper external tangency.',
+         'Join the points with a smooth loop over the overlap of the cones; the loop closes where the two section circles become tangent again at height ≈5.14.'],
+  note:'Apex heights differ (H₁:H₂ = 6.20:5.50 here, as drawn) — that is why the curve climbs toward the Φ₁ side and closes at about 83% of the smaller cone height.' },
+{ id:'VI-2b', title:'VI-2 (right) · Vertical Cone ∩ Vertical Cylinder',
+  sheet:'assets/sheets/vi-2.png', sheetLabel:'Source sheet VI-2 (right problem)',
+  solids:[ {type:'vcone',cx:0,cz:0,apexY:6.82,baseY:0,baseR:2.80,label:'Φ₁',name:'Vertical cone, base Ø5.60 on HP, H 6.82',color:0x4f7dd1,css:'#2563eb'},
+           {type:'vcyl',cx:0,cz:-1.20,r:1.60,y0:0,y1:7.27,label:'Φ₂',name:'Vertical cylinder Ø3.20, axis offset back by R−r = 1.20, top 1.066H above HP',color:0xe08a2e,css:'#d97706'} ],
+  sample:0, aux:{axis:'y',min:0.2,max:6.0,def:2.6}, isoDir:[0.8,0.7,1],
+  method:'Cutting-plane method — horizontal planes',
+  steps:['In elevation the axes coincide in x; in plan they are offset in depth only, and the cylinder circle is internally tangent to the cone base circle at the back base point (offset = R−r = 1.20). The cylinder top is about 7% above the apex.',
+         'Horizontal planes cut the cone in shrinking circles and the cylinder in circles of constant radius 1.60.',
+         'Their crossings trace a single closed loop from the back base tangency up both sides of the cone to a second internal tangency at the front, where the cone radius has shrunk to 2r−R = 0.40. That high pinch lies at 2H(1−r/R) ≈ 0.857H = 5.84.',
+         'Above that pinch the cone circle lies wholly inside the cylinder circle — there are no further points.'],
+  note:'The drawn relations are r/R ≈ 0.571 and H-cylinder ≈ 1.066 × H-cone; the cone apex (thin inside the cylinder) stops just short of the cylinder top. The plate’s hidden lines confirm the cylinder is behind the cone.' },
+{ id:'VI-3a', title:'VI-3 (left) · Hemisphere ∩ Vertical Cone',
+  sheet:'assets/sheets/vi-3.png', sheetLabel:'Source sheet VI-3 (left problem)',
+  solids:[ {type:'sphere',c:[-0.475,0,0],R:3.15,hemi:true,label:'Φ₁',name:'Hemisphere, centre N on HP, R 3.15',color:0x4f7dd1,css:'#2563eb'},
+           {type:'vcone',cx:0.475,cz:0,apexY:6.34,baseY:0,baseR:3.15,label:'Φ₂',name:'Vertical cone, base Ø6.30 equal to the hemisphere, axis offset 0.95 ≈ 0.3R, apex S at 2.01R',color:0xe08a2e,css:'#d97706'} ],
+  sample:1, aux:{axis:'y',min:0.3,max:3.2,def:1.7}, isoDir:[-1,0.8,1],
+  method:'Cutting-plane method — horizontal planes',
+  steps:['Centres N (sphere) and M,S (cone) lie on one frontal line in plan; the cone axis is offset 0.95 ≈ 0.3R from the sphere centre. The base circles have equal radii, so they cross at two points on HP.',
+         'Horizontal planes cut Φ₁ in circles (shrinking toward the dome top) and Φ₂ in circles (shrinking toward apex S at 2.01R).',
+         'Crossings of each pair of circles are points of the curve, running from one base crossing up over the shoulder of the dome to the other.',
+         'Plot points right down to the two base crossings on HP before joining.'],
+  note:'The cone generator nearest N touches the dome at the top of the arc (a tangency, not a crossing). In plan the equal base circles cross, so the curve starts and ends on those base circles, not at a tangency.' },
+{ id:'VI-3b', title:'VI-3 (right) · Hemisphere ∩ Vertical Cylinder (diagonal offset)',
+  sheet:'assets/sheets/vi-3.png', sheetLabel:'Source sheet VI-3 (right problem)',
+  solids:[ {type:'sphere',c:[0,0,0],R:3.30,hemi:true,label:'Φ₁',name:'Hemisphere, centre M on HP, R 3.30',color:0x4f7dd1,css:'#2563eb'},
+           {type:'vcyl',cx:1.16,cz:1.16,r:1.65,y0:0,y1:4.50,label:'Φ₂',name:'Vertical cylinder Ø3.30, axis offset diagonally front-right at 45°, internally tangent: offset = R−r',color:0xe08a2e,css:'#d97706'} ],
+  sample:1, aux:{axis:'y',min:0.3,max:3.4,def:1.8}, isoDir:[1,0.8,1],
+  method:'Cutting-plane method — horizontal planes',
+  steps:['In plan the line from the sphere centre through the cylinder centre is drawn at 45° toward the front-right and meets the base circle at the tangency point — the offset is diagonal (equal x and depth components 1.16), and distance 1.64 = R−r, so the circles are internally tangent.',
+         'Horizontal planes cut the hemisphere in circles and the cylinder in circles of radius 1.65.',
+         'Circle crossings give points of the closed curve where the cylinder emerges from the dome.',
+         'Because the offset is diagonal, the curve is skew — its highest point is not in a principal plane through the axes.'],
+  note:'Toggle the Plan view: the 45° centre line and the tangency point on the front-right of the base circle are exactly as drawn on the sheet.' },
+{ id:'VI-4a', title:'VI-4 (left) · Hemisphere ∩ Vertical Cylinder',
+  sheet:'assets/sheets/vi-4.png', sheetLabel:'Source sheet VI-4 (left problem)',
+  solids:[ {type:'sphere',c:[0,0,0],R:3.30,hemi:true,label:'Φ₁',name:'Hemisphere, centre N on HP, R 3.30',color:0x4f7dd1,css:'#2563eb'},
+           {type:'vcyl',cx:0.63,cz:0.97,r:2.00,y0:0,y1:4.65,label:'Φ₂',name:'Vertical cylinder Ø4.00, axis offset front-right in plan, circle just inside the dome circle with a small gap',color:0xe08a2e,css:'#d97706'} ],
+  sample:1, aux:{axis:'y',min:0.3,max:3.4,def:1.9}, isoDir:[1,0.8,1],
+  method:'Cutting-plane method — horizontal planes',
+  steps:['In plan the cylinder centre v′ is offset from N′ toward the front-right by 0.63 in x and 0.97 in depth. Its larger circle lies inside the hemisphere base circle without touching it (centre distance 1.157 + r 2.00 = 3.157 < R 3.30).',
+         'Horizontal planes cut both surfaces in circles; crossings are points of the curve on the dome.',
+         'Join the points — a closed loop around the cylinder where it leaves the dome, skewed by the diagonal offset.',
+         'The sheet finishes the cylinder top with a saddle-like edge; here the cylinder is modelled with a flat top at y = 4.65 (the axis position, radius and curve are unaffected).'],
+  note:'Compare VI-3 (right): there the offset is exactly tangent (distance + r = R); here there is a clear gap of about 0.14 in plan. The small circle sits front-right of the big one, as the first-angle plan shows.' },
+{ id:'VI-4b', title:'VI-4 (right) · Hemisphere ∩ Vault Ω',
+  sheet:'assets/sheets/vi-4.png', sheetLabel:'Source sheet VI-4 (right problem)',
+  solids:[ {type:'sphere',c:[0,0,0],R:3.40,hemi:true,label:'Φ₁',name:'Hemisphere, centre M on HP, R 3.40',color:0x4f7dd1,css:'#2563eb'},
+           {type:'vault',cx:0,r:1.70,springY:1.70,z0:0,z1:5.10,label:'Ω',name:'Vault: half-cylinder r 1.70 on vertical walls, springing y = 1.70, rear face through M, crown tangent to the dome apex, protruding forward',color:0xe08a2e,css:'#d97706'} ],
+  sample:0, aux:{axis:'y',min:0.3,max:3.3,def:2.2}, isoDir:[1,0.8,1],
+  method:'Cutting-plane method — horizontal planes',
+  steps:['Ω is a vault running front-to-back: semicircular top (r = R/2 = 1.70) on vertical walls, springing line at y = 1.70, so its crown touches the dome apex — internally tangent in elevation. Its rear face lies in the frontal plane through M, and it protrudes forward out of the dome.',
+         'Horizontal planes cut the sphere in circles and the vault in two straight generators (the walls below springing, the cylindrical top above it) plus its end lines.',
+         'Where a generator meets the sphere circle is a point of the curve. Repeat at several heights.',
+         'The curve starts at the apex tangent point, runs down the vault top and walls, and ends on HP where the two walls meet the ground, about 2.9 forward of the centre plane.'],
+  note:'Frontal (z = const) planes only touch at the apex, so they are useless here — the horizontal planes above are the right auxiliary planes. In plan the vault rectangle runs forward from the frontal plane through M, exactly as on the sheet.' },
+{ id:'VI-5a', title:'VI-5 (left) · Hemisphere ∩ Horizontal Cylinder (45° tangency)',
+  sheet:'assets/sheets/vi-5.png', sheetLabel:'Source sheet VI-5 (left problem)',
+  solids:[ {type:'sphere',c:[0,0,0],R:3.40,hemi:true,label:'Φ₁',name:'Hemisphere, centre M on HP, R 3.40',color:0x4f7dd1,css:'#2563eb'},
+           {type:'hcylz',cx:1.41,cy:1.41,r:1.41,z0:-3.73,z1:3.73,label:'Φ₂',name:'Cylinder, axis front–back, r = R/(1+√2) ≈ 1.41, centre at (r, r) from M',color:0xe08a2e,css:'#d97706'} ],
+  sample:1, aux:{axis:'z',min:-3.2,max:3.6,def:1.8}, isoDir:[-1,0.8,1],
+  method:'Cutting-plane method — planes ⊥ cylinder axis',
+  steps:['The cylinder circle in elevation is tangent to HP and internally tangent to the dome at 45°: centre height = r and centre offset from M = r, hence r(1+√2) = R.',
+         'Planes perpendicular to its axis (z = const, parallel to VP) cut the cylinder in its true circle and the hemisphere in a semicircle.',
+         'Crossings of the semicircle and the circle are points of the curve — two loops where the cylinder enters and leaves the dome, touching at the 45° tangency point.',
+         'In plan the cylinder shows as a rectangle of width 2r, centred on the offset x = r, protruding front and back beyond the base circle.'],
+  note:'A genuine tangency case: at z = 0 the two traces kiss at 45° and the two loops meet. Watch for it as you sweep the plane through zero.' },
+{ id:'VI-5b', title:'VI-5 (right) · Sphere ∩ Horizontal Cylinder (internal tangency)',
+  sheet:'assets/sheets/vi-5.png', sheetLabel:'Source sheet VI-5 (right problem)',
+  solids:[ {type:'sphere',c:[0,3.73,0],R:3.15,label:'Φ₁',name:'Sphere Ø6.30, centre 3.73 above HP',color:0x4f7dd1,css:'#2563eb'},
+           {type:'hcylz',cx:0,cy:2.155,r:1.575,z0:-3.57,z1:3.57,label:'Φ₂',name:'Cylinder, axis front–back Ø3.15, axis below sphere centre by R−r = 1.575 (internally tangent at the bottom)',color:0xe08a2e,css:'#d97706'} ],
+  sample:1, aux:{axis:'z',min:-3.2,max:3.2,def:1.6}, isoDir:[-1,0.8,1],
+  method:'Cutting-plane method — planes ⊥ cylinder axis',
+  steps:['In elevation the cylinder circle lies inside the sphere circle, tangent internally at the bottom point — same x, axis dropped by exactly R−r = 1.575. In plan it is a rectangle of width 2r, protruding front and back.',
+         'Planes z = const cut the cylinder in its true circle and the sphere in a circle.',
+         'Crossings trace one continuous curve made of two lobes — one forward of the centre plane and one behind it.',
+         'The lobes share the bottom tangency point, and each closes where it meets the top line of the cylinder.'],
+  note:'Unlike VI-5 (left) the sphere is whole (not a hemisphere) and floats above HP in the sheet; the modelling keeps that height (sphere bottom 0.58 above HP).' },
+{ id:'VI-6', title:'VI-6 · Vertical Cone ∩ Vertical Cylinder (diagonal offset)',
+  sheet:'assets/sheets/vi-6.png', sheetLabel:'Source sheet VI-6',
+  solids:[ {type:'vcone',cx:0,cz:0,apexY:6.14,baseY:0,baseR:3.00,label:'Φ₁',name:'Vertical cone, base Ø6.00 on HP, apex S level with the cylinder top',color:0x4f7dd1,css:'#2563eb'},
+           {type:'vcyl',cx:-1.10,cz:1.10,r:2.21,y0:0,y1:6.19,label:'Φ₂',name:'Vertical cylinder Ø4.42, axis offset diagonally front-left in plan, top level with apex S',color:0xe08a2e,css:'#d97706'} ],
+  sample:0, aux:{axis:'y',min:0.3,max:6.0,def:2.0}, isoDir:[-1,0.8,1],
+  method:'Cutting-plane method — horizontal planes',
+  steps:['In plan the cylinder centre is offset diagonally front-left from the cone centre by 1.10 in each direction; the cylinder circle crosses the cone base circle. In elevation the cone apex reaches the cylinder top line, and the cone generators inside the cylinder are hidden (thin) in the sheet.',
+         'Horizontal planes cut the cone in circles shrinking to S and the cylinder in circles of constant radius 2.21.',
+         'At HP the two base circles already cross, so the intersection curve starts and ends on the base line at those two crossings. In between, circle crossings climb the side where the surfaces overlap and return.',
+         'Near the base the crossings lie on the front-left; higher up they wrap toward the back-right of the cone.'],
+  note:'Apex level with the cylinder top is a drawn relation, not a coincidence — check it in Elevation view. The diagonal offset is deliberately larger than in VI-2 (right), so the two base circles cross instead of touching.' },
+{ id:'VI-7', title:'VI-7 · Vertical Cone ∩ Horizontal Cylinder',
+  sheet:'assets/sheets/vi-7.png', sheetLabel:'Source sheet VI-7',
+  solids:[ {type:'vcone',cx:0,cz:0,apexY:5.75,baseY:0,baseR:3.40,label:'Φ₁',name:'Vertical cone, base Ø6.80 on HP, apex S',color:0x4f7dd1,css:'#2563eb'},
+           {type:'hcylz',cx:0,cy:1.94,r:1.94,z0:0,z1:4.47,label:'Φ₂',name:'Cylinder, axis front–back Ø3.88, bottom tangent to HP, tangent to both cone generators, rear face through the cone axis',color:0xe08a2e,css:'#d97706'} ],
+  sample:1, aux:{axis:'z',min:0.3,max:4.3,def:2.3}, isoDir:[0.9,0.8,1],
+  method:'Cutting-plane method — planes ⊥ cylinder axis',
+  steps:['The cylinder circle in elevation sits on the cone base line (bottom tangent to HP, centre height = r) and touches both cone generators — the thin radius in the sheet is drawn perpendicular to the generator at the tangency point.',
+         'In plan the cylinder is a rectangle of width 2r = 3.88 in front of the cone base circle; its rear face lies in the frontal plane through the cone axis (z = 0), and it extends forward 4.47.',
+         'Planes z = const cut the cylinder in its true circle and the cone in a hyperbola.',
+         'The rear face at z = 0 cuts both intersection loops, so two arcs appear: a long arc from the rear face out to the cone base at HP and back, and a shorter arc over the top of the cylinder.'],
+  note:'Tangency to the generators fixes r for this cone: r = RH/(R+√(H²+R²)) ≈ 1.94 with centre height = r (see the Elevation view). In plan the rectangle lies in front of the cone centre line, as drawn.' },
+{ id:'VI-8', title:'VI-8 · Vertical Cone ∩ Horizontal Cylinder (offset axis)',
+  sheet:'assets/sheets/vi-8.png', sheetLabel:'Source sheet VI-8',
+  solids:[ {type:'vcone',cx:0,cz:0,apexY:7.68,baseY:0,baseR:3.20,label:'Φ₁',name:'Vertical cone, base Ø6.40 on HP, apex S',color:0x4f7dd1,css:'#2563eb'},
+           {type:'hcylz',cx:0.66,cy:2.574,r:2.574,z0:-3.45,z1:3.68,label:'Φ₂',name:'Cylinder, axis front–back Ø5.15, axis offset right 0.66, bottom tangent to HP, tangent to the left generator',color:0xe08a2e,css:'#d97706'} ],
+  sample:0, aux:{axis:'z',min:-3.2,max:3.4,def:1.5}, isoDir:[-1,0.8,1],
+  method:'Cutting-plane method — planes ⊥ cylinder axis',
+  steps:['As VI-7, but the cylinder axis is shifted right of the cone axis: in front view the cylinder circle is tangent to the left generator only, and its bottom rests on the base line (centre height = r = 2.574).',
+         'In plan the cylinder rectangle is offset right (centre 0.66); it protrudes both back (−3.45) and front (+3.68), slightly farther in front.',
+         'Planes z = const cut the cylinder in its true circle and the cone in a hyperbola; their crossings are points of the curve.',
+         'Because of the sideways offset the loops are lopsided — they meet the left generator tangentially and cut the right generator.'],
+  note:'The right generator is hidden behind the cylinder for part of its length in the sheet — the thick/thin breaks match the curve found here. The tangency equation gives r = (RH + H·cx)/(R+√(H²+R²)) ≈ 2.574.' },
+{ id:'VI-9', title:'VI-9 · Vertical Cone ∩ Sphere (tangent constructions)',
+  sheet:'assets/sheets/vi-9.png', sheetLabel:'Source sheet VI-9',
+  solids:[ {type:'vcone',cx:0,cz:0,apexY:7.77,baseY:0,baseR:3.20,label:'Φ₁',name:'Vertical cone, base Ø6.40 on HP, apex S',color:0x4f7dd1,css:'#2563eb'},
+           {type:'sphere',c:[-1.00,4.42,0],R:2.20,label:'Φ₂',name:'Sphere Ø4.40, centre M offset left of the cone axis by R−r = 1.00, tangent to the right generator',color:0xe08a2e,css:'#d97706'} ],
+  sample:0, aux:{axis:'y',min:0.5,max:6.8,def:3.2}, isoDir:[-1,0.8,1],
+  method:'Cutting-plane method — horizontal planes',
+  steps:['In plan the sphere circle is internally tangent to the cone base circle at the leftmost point (centres on one frontal line, offset = R−r = 1.00). In elevation the thin radius from M″ to the right generator is drawn perpendicular at the tangency point — the sphere is tangent to the cone surface.',
+         'That tangency fixes the centre height: with R = 3.20, H = 7.77 and offset 1.00, tangency to the right generator gives centre height 4.42 here.',
+         'Horizontal planes cut the cone in circles and the sphere in circles; crossings give the curve over the upper left of the cone.',
+         'The left generator cuts the sphere (hidden part in elevation, dashed in the 2D sheet); the right generator is tangent. The sphere is wholly above HP in this plate.'],
+  note:'Toggle Plan: look for the internal tangency at the leftmost base point. Toggle Elevation: look for the perpendicular radius to the right generator. The cone is noticeably taller and more slender than in the older model, matching the plate (H/R 2.43).' },
+];
+</script>
+
+<script>
+/* ================= APP (Three.js UI) ================= */
+(function(){
+'use strict';
+if(!window.THREE){ document.getElementById('viewer-error').style.display='flex'; return; }
+setTimeout(function(){ if(!window.THREE) document.getElementById('viewer-error').style.display='flex'; }, 1500);
+
+var Φ1CSS='#2563eb', Φ2CSS='#d97706', CURVE_CSS='#e11d48';
+var container=document.getElementById('viewport');
+var renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+container.appendChild(renderer.domElement);
+
+var scene=new THREE.Scene();
+var camera=new THREE.OrthographicCamera(-1,1,1,-1,0.1,300);
+camera.position.set(-14,11,14);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x8899bb,0.75));
+var sun=new THREE.DirectionalLight(0xffffff,0.85);
+sun.position.set(8,16,10); sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-12; sun.shadow.camera.right=12; sun.shadow.camera.top=12; sun.shadow.camera.bottom=-12;
+scene.add(sun);
+var fill=new THREE.DirectionalLight(0xdde8ff,0.3); fill.position.set(-10,6,-8); scene.add(fill);
+
+var ground=new THREE.Mesh(new THREE.PlaneGeometry(60,60), new THREE.ShadowMaterial({opacity:0.16}));
+ground.rotation.x=-Math.PI/2; ground.position.y=-0.01; ground.receiveShadow=true; scene.add(ground);
+var grid=new THREE.GridHelper(24,24,0x94a3b8,0xcbd5e1);
+grid.material.transparent=true; grid.material.opacity=0.55; grid.position.y=0.001; scene.add(grid);
+
+var controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true; controls.dampingFactor=0.08;
+
+var state={problem:0, curve:true, planes:false, points:false, fan:false, keys:true, cl:true, xray:false, grid:true, sheet:true,
+           planeT:0, playing:false, view:'iso', auxAxis:null, planeAcc:0};
+var modelGroup=new THREE.Group(); scene.add(modelGroup);
+var curveGroup=new THREE.Group(), clGroup=new THREE.Group(), planeGroup=new THREE.Group(), traceGroup=new THREE.Group(), pointGroup=new THREE.Group(), keyGroup=new THREE.Group(), fanGroup=new THREE.Group();
+modelGroup.add(curveGroup); modelGroup.add(clGroup);
+scene.add(planeGroup); scene.add(traceGroup); scene.add(pointGroup); scene.add(keyGroup); scene.add(fanGroup);
+var solids3D=[], curveSegs=[], fitSize=13, centre3=new THREE.Vector3(0,2.5,0);
+var tween=null, sheetCache=null, keyPointsList=[], lastVisDir=null, lastVisTime=0;
+
+function disposeGroup(g){ while(g.children.length){ var c=g.children.pop();
+  if(c.geometry) c.geometry.dispose(); if(c.material){ (Array.isArray(c.material)?c.material:[c.material]).forEach(function(m){ if(m.map&&!m.map.__cached) m.map.dispose(); m.dispose(); }); }
+  if(c.children&&c.children.length) disposeGroup(c); } }
+
+/* ---------- cutting-plane family helpers ---------- */
+function solidSpan(axis){
+  var P=PROBLEMS[state.problem], i={x:0,y:1,z:2}[axis], mn=1e9, mx=-1e9;
+  P.solids.forEach(function(s){ var b=solidBBox(s); mn=Math.min(mn,b[0][i]); mx=Math.max(mx,b[1][i]); });
+  return {min:mn, max:mx};
+}
+function effAux(){
+  var P=PROBLEMS[state.problem];
+  if(!state.auxAxis||state.auxAxis===P.aux.axis) return P.aux;
+  var sp=solidSpan(state.auxAxis), pad=0.1*(sp.max-sp.min);
+  return {axis:state.auxAxis, min:sp.min+pad, max:sp.max-pad};
+}
+function axisFamilyWord(axis){
+  return {y:'∥ HP, horizontal', z:'∥ VP, frontal', x:'∥ PP, profile'}[axis];
+}
+/* Pick the plane position with the most crossings (ties broken by proximity to
+   the plate's own auxiliary plane, or to mid-range for a switched family). */
+function pickGoodT(aux){
+  var P=PROBLEMS[state.problem];
+  var pref=(!state.auxAxis||state.auxAxis===P.aux.axis)?P.aux.def:(aux.min+aux.max)/2;
+  if(pref<aux.min||pref>aux.max) pref=(aux.min+aux.max)/2;
+  var best=null, bn=-1, bd=1e9;
+  for(var k=1;k<=25;k++){
+    var t=aux.min+(aux.max-aux.min)*k/26;
+    var n=planeCurvePoints(curveSegs,aux.axis,t).length;
+    if(n<1) continue;
+    var d=Math.abs(t-pref);
+    if(n>bn||(n===bn&&d<bd)){ bn=n; best=t; bd=d; }
+  }
+  return best===null? pref : best;
+}
+function orientPlane(mesh,axis,t){
+  if(axis==='y'){ mesh.rotation.x=-Math.PI/2; mesh.position.set(centre3.x,t,centre3.z); }
+  else if(axis==='x'){ mesh.rotation.y=Math.PI/2; mesh.position.set(t,centre3.y,centre3.z); }
+  else { mesh.position.set(centre3.x,centre3.y,t); }
+}
+
+function rimCircle(r,segments){ var pts=[]; for(var i=0;i<segments;i++){ var a=2*Math.PI*i/segments; pts.push(new THREE.Vector3(r*Math.cos(a),0,r*Math.sin(a))); }
+  return new THREE.BufferGeometry().setFromPoints(pts); }
+
+function buildSolidMesh(s, idx){
+  var col=s.color;
+  var mat=new THREE.MeshStandardMaterial({color:col,roughness:0.42,metalness:0.06});
+  var mesh;
+  switch(s.type){
+    case 'sphere':
+      if(s.hemi){ mat.side=THREE.DoubleSide; mesh=new THREE.Mesh(new THREE.SphereGeometry(s.R,64,40,0,Math.PI*2,0,Math.PI/2),mat);
+        mesh.position.set(s.c[0],s.c[1],s.c[2]);
+        var disk=new THREE.Mesh(new THREE.CircleGeometry(s.R,64),mat);
+        disk.rotation.x=Math.PI/2; disk.position.set(s.c[0],s.c[1],s.c[2]); disk.castShadow=true; disk.receiveShadow=true; modelGroup.add(disk); solids3D.push({mesh:disk,solid:s}); }
+      else { mesh=new THREE.Mesh(new THREE.SphereGeometry(s.R,64,48),mat); mesh.position.set(s.c[0],s.c[1],s.c[2]); }
+      break;
+    case 'vcyl': mesh=new THREE.Mesh(new THREE.CylinderGeometry(s.r,s.r,s.y1-s.y0,64,1,false),mat);
+      mesh.position.set(s.cx,(s.y0+s.y1)/2,s.cz); break;
+    case 'vcone': mesh=new THREE.Mesh(new THREE.ConeGeometry(s.baseR,s.apexY-s.baseY,64,1,false),mat);
+      mesh.position.set(s.cx,(s.baseY+s.apexY)/2,s.cz); break;
+    case 'hcylx': mesh=new THREE.Mesh(new THREE.CylinderGeometry(s.r,s.r,s.x1-s.x0,64,1,false),mat);
+      mesh.rotation.z=Math.PI/2; mesh.position.set((s.x0+s.x1)/2,s.cy,s.cz); break;
+    case 'hcylz': mesh=new THREE.Mesh(new THREE.CylinderGeometry(s.r,s.r,s.z1-s.z0,64,1,false),mat);
+      mesh.rotation.x=Math.PI/2; mesh.position.set(s.cx,s.cy,(s.z0+s.z1)/2); break;
+    case 'hconex': mesh=new THREE.Mesh(new THREE.ConeGeometry(s.baseR,s.baseX-s.apexX,64,1,false),mat);
+      mesh.rotation.z=Math.PI/2; mesh.position.set((s.apexX+s.baseX)/2,s.cy,s.cz); break;
+    case 'vault': {
+      // Open vault shell: half-cylinder top on two vertical walls, no end
+      // caps or floor (the plate shows the tunnel open at the front).
+      mat.side=THREE.DoubleSide;
+      var vpos=[], vidx=[];
+      function qgrid(fn,nu,nv){
+        var base=vpos.length/3;
+        for(var jj=0;jj<=nv;jj++){ for(var ii=0;ii<=nu;ii++){
+          var q=fn(ii/nu,jj/nv); vpos.push(q[0],q[1],q[2]); } }
+        for(var jj2=0;jj2<nv;jj2++){ for(var ii2=0;ii2<nu;ii2++){
+          var a=base+jj2*(nu+1)+ii2, b2=a+1, c2=a+nu+1, d2=c2+1;
+          vidx.push(a,c2,b2, b2,c2,d2); } }
+      }
+      qgrid(function(u,v){ var th=Math.PI*u;
+        return [s.r*Math.cos(th),s.springY+s.r*Math.sin(th),s.z0+(s.z1-s.z0)*v]; },48,20);
+      qgrid(function(u,v){ return [s.r,v*s.springY,s.z0+(s.z1-s.z0)*u]; },20,10);
+      qgrid(function(u,v){ return [-s.r,v*s.springY,s.z0+(s.z1-s.z0)*u]; },20,10);
+      var vg=new THREE.BufferGeometry();
+      vg.setAttribute('position',new THREE.Float32BufferAttribute(vpos,3));
+      vg.setIndex(vidx); vg.computeVertexNormals();
+      mesh=new THREE.Mesh(vg,mat); mesh.position.set(s.cx,0,0); break; }
+  }
+  mesh.castShadow=true; mesh.receiveShadow=true; modelGroup.add(mesh);
+  solids3D.push({mesh:mesh,solid:s});
+  // rim circles (technical outline)
+  var rimMat=new THREE.LineBasicMaterial({color:new THREE.Color(col).multiplyScalar(0.55),transparent:true,opacity:0.9});
+  function rim(pos,rad,axis){ var g=rimCircle(rad,72); var l=new THREE.LineLoop(g,rimMat); l.position.copy(pos);
+    if(axis==='y'){} else if(axis==='x') l.rotation.y=Math.PI/2; else if(axis==='z') l.rotation.x=Math.PI/2;
+    modelGroup.add(l); }
+  if(s.type==='vcyl'){ rim(new THREE.Vector3(s.cx,s.y0,s.cz),s.r,'y'); rim(new THREE.Vector3(s.cx,s.y1,s.cz),s.r,'y'); }
+  if(s.type==='hcylx'){ rim(new THREE.Vector3(s.x0,s.cy,s.cz),s.r,'x'); rim(new THREE.Vector3(s.x1,s.cy,s.cz),s.r,'x'); }
+  if(s.type==='hcylz'){ rim(new THREE.Vector3(s.cx,s.cy,s.z0),s.r,'z'); rim(new THREE.Vector3(s.cx,s.cy,s.z1),s.r,'z'); }
+  if(s.type==='vcone'){ rim(new THREE.Vector3(s.cx,s.baseY,s.cz),s.baseR,'y'); }
+  if(s.type==='hconex'){ rim(new THREE.Vector3(s.baseX,s.cy,s.cz),s.baseR,'x'); }
+  if(s.type==='vault'){ [s.z0,s.z1].forEach(function(zz){ var pts=[];
+    pts.push(new THREE.Vector3(s.cx-s.r,0,zz)); pts.push(new THREE.Vector3(s.cx-s.r,s.springY,zz));
+    for(var i=1;i<36;i++){ var a=Math.PI-(Math.PI*i/36); pts.push(new THREE.Vector3(s.cx+s.r*Math.cos(a), s.springY+s.r*Math.sin(a), zz)); }
+    pts.push(new THREE.Vector3(s.cx+s.r,s.springY,zz)); pts.push(new THREE.Vector3(s.cx+s.r,0,zz));
+    var lg2=new THREE.BufferGeometry().setFromPoints(pts); var ll=new THREE.LineLoop(lg2,rimMat); modelGroup.add(ll); }); }
+  // centre / axis lines (dash-dot)
+  var ax=axisSegment(s,0.7);
+  var lg=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(ax[0][0],ax[0][1],ax[0][2]),new THREE.Vector3(ax[1][0],ax[1][1],ax[1][2])]);
+  var lm=new THREE.LineDashedMaterial({color: idx===0?0x2563eb:0xd97706, dashSize:0.42, gapSize:0.16, transparent:true, opacity:0.85});
+  var line=new THREE.Line(lg,lm); line.computeLineDistances(); clGroup.add(line);
+  if(s.type==='sphere'){
+    [ [[s.c[0]-s.R-0.7,s.c[1],s.c[2]],[s.c[0]+s.R+0.7,s.c[1],s.c[2]]],
+      [[s.c[0],s.c[1],s.c[2]-s.R-0.7],[s.c[0],s.c[1],s.c[2]+s.R+0.7]] ].forEach(function(seg){
+      var g2=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(seg[0][0],seg[0][1],seg[0][2]),new THREE.Vector3(seg[1][0],seg[1][1],seg[1][2])]);
+      var l2=new THREE.Line(g2,lm); l2.computeLineDistances(); clGroup.add(l2); });
+  }
+}
+
+function tubeFromPts(pts,closed,radius,color,opacity){
+  var v=pts.map(function(p){ return new THREE.Vector3(p[0],p[1],p[2]); });
+  if(v.length<2) return null;
+  var curve=new THREE.CatmullRomCurve3(v,closed,'catmullrom',0.08);
+  var geo=new THREE.TubeGeometry(curve,Math.max(24,v.length*2),radius,10,closed);
+  var mat=new THREE.MeshBasicMaterial({color:color,transparent:opacity!==1,opacity:opacity===undefined?1:opacity});
+  return new THREE.Mesh(geo,mat);
+}
+/* ---- visible / hidden split of the curve for the current viewing direction ---- */
+function simpleCurveLine(pts,closed,mat){
+  var v=pts.map(function(p){ return new THREE.Vector3(p[0],p[1],p[2]); });
+  if(closed&&v.length) v.push(v[0].clone());
+  var geo=new THREE.BufferGeometry().setFromPoints(v);
+  var l=new THREE.Line(geo,mat); if(mat.isLineDashedMaterial) l.computeLineDistances();
+  return l;
+}
+function hiddenCurveMat(){ return new THREE.LineDashedMaterial({color:0xe11d48,dashSize:0.17,gapSize:0.13,transparent:true,opacity:0.95,depthTest:false}); }
+function solidCurveMat(){ return new THREE.LineBasicMaterial({color:0xe11d48}); }
+/* Split a polyline into runs of equal visibility. Open runs do not close;
+   closed runs restart at a visibility transition and merge across the seam. */
+function splitCurveRuns(seg,dir,solids){
+  var P=seg.pts, n=P.length, closed=!!seg.closed, vis=[], i;
+  for(i=0;i<n;i++) vis[i]=!isOccluded(P[i],dir,solids)?1:0;
+  vis=smoothVis(vis,closed);
+  var runs=[];
+  if(!closed){
+    var cur={vis:vis[0],pts:[P[0]],closed:false};
+    for(i=1;i<n;i++){
+      if(vis[i]!==cur.vis){ cur.pts.push(P[i]); runs.push(cur); cur={vis:vis[i],pts:[P[i]],closed:false}; }
+      else cur.pts.push(P[i]);
+    }
+    runs.push(cur); return runs;
+  }
+  var allSame=true; for(i=1;i<n;i++) if(vis[i]!==vis[0]){ allSame=false; break; }
+  if(allSame){ runs.push({vis:vis[0],pts:P.slice(),closed:true}); return runs; }
+  var s=0; while(vis[(s+1)%n]===vis[s]) s++;
+  var c2={vis:vis[s],pts:[P[s]],closed:false};
+  for(var k=1;k<=n;k++){ var id=(s+k)%n;
+    if(vis[id]!==c2.vis){ runs.push(c2); c2={vis:vis[id],pts:[P[id]],closed:false}; }
+    else c2.pts.push(P[id]);
+  }
+  runs.push(c2);
+  if(runs.length>1 && runs[0].vis===runs[runs.length-1].vis){
+    runs[0].pts = runs[runs.length-1].pts.concat(runs[0].pts.slice(1));
+    runs.pop(); runs[0].closed=true;
+  }
+  return runs;
+}
+/* Solid where the curve faces the viewer, thin dashed where a solid hides it. */
+function rebuildCurveVisibility(){
+  var P=PROBLEMS[state.problem];
+  var dir=camera.position.clone().sub(controls.target).normalize();
+  var d=[dir.x,dir.y,dir.z];
+  disposeGroup(curveGroup);
+  curveSegs.forEach(function(seg){
+    splitCurveRuns(seg,d,P.solids).forEach(function(run){
+      if(run.pts.length<2) return;
+      if(run.vis){
+        var m;
+        if(run.pts.length>=3){ m=tubeFromPts(run.pts,!!run.closed,0.05,0xe11d48,1); if(m){ m.renderOrder=4; curveGroup.add(m); } }
+        else { m=simpleCurveLine(run.pts,false,solidCurveMat()); m.renderOrder=4; curveGroup.add(m); }
+      } else {
+        var h=simpleCurveLine(run.pts,!!run.closed,hiddenCurveMat()); h.renderOrder=7; curveGroup.add(h);
+      }
+    });
+  });
+  curveGroup.visible=state.curve;
+  lastVisDir=dir; lastVisTime=performance.now();
+}
+
+function applyXray(){
+  solids3D.forEach(function(o){ var m=o.mesh.material;
+    m.transparent=state.xray; m.opacity=state.xray?0.32:1; m.depthWrite=!state.xray; m.needsUpdate=true; });
+}
+
+var spriteTexCache={};
+function badgeTexture(txt,bg){
+  var key=txt+'|'+bg;
+  if(spriteTexCache[key]) return spriteTexCache[key];
+  var cv=document.createElement('canvas'); cv.width=cv.height=96;
+  var g=cv.getContext('2d'); g.fillStyle=bg; g.beginPath(); g.arc(48,48,40,0,Math.PI*2); g.fill();
+  g.strokeStyle='#fff'; g.lineWidth=6; g.stroke();
+  g.fillStyle='#fff'; g.font='bold '+(String(txt).length>1?42:52)+'px Inter, sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(String(txt),48,52);
+  var tex=new THREE.CanvasTexture(cv); tex.__cached=true; spriteTexCache[key]=tex; return tex;
+}
+function numberSprite(n){
+  var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:badgeTexture(n,'#e11d48'),depthTest:false,transparent:true}));
+  sp.scale.set(0.62,0.62,1); return sp;
+}
+function letterSprite(t){
+  var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:badgeTexture(t,'#0f172a'),depthTest:false,transparent:true}));
+  sp.scale.set(0.56,0.56,1); return sp;
+}
+
+var AXIS_NAME={x:'x',y:'y',z:'z'};
+var SEC_UV={y:{u:0,v:2,sv:-1}, z:{u:0,v:1,sv:1}, x:{u:2,v:1,sv:1}};
+function syncAxisButtons(axis){
+  document.querySelectorAll('.ax-btn').forEach(function(b){
+    var on=b.getAttribute('data-aux')===axis;
+    b.setAttribute('data-on',on?'1':'0'); b.setAttribute('aria-pressed',on?'true':'false');
+  });
+}
+function updatePlane(){
+  var P=PROBLEMS[state.problem], aux=effAux(), t=state.planeT;
+  disposeGroup(planeGroup); disposeGroup(traceGroup); disposeGroup(pointGroup);
+  // plane sheet
+  var size=fitSize*1.15;
+  var plane=new THREE.Mesh(new THREE.PlaneGeometry(size,size),
+    new THREE.MeshBasicMaterial({color:0xf59e0b,transparent:true,opacity:0.16,side:THREE.DoubleSide,depthWrite:false}));
+  orientPlane(plane,aux.axis,t);
+  plane.renderOrder=5; planeGroup.add(plane);
+  var h=size/2, cx=centre3.x, cy=centre3.y, cz=centre3.z;
+  var corners = aux.axis==='y'? [[cx-h,t,cz-h],[cx+h,t,cz-h],[cx+h,t,cz+h],[cx-h,t,cz+h]]
+              : aux.axis==='x'? [[t,cy-h,cz-h],[t,cy-h,cz+h],[t,cy+h,cz+h],[t,cy+h,cz-h]]
+              : [[cx-h,cy-h,t],[cx+h,cy-h,t],[cx+h,cy+h,t],[cx-h,cy+h,t]];
+  var bg=new THREE.BufferGeometry().setFromPoints(corners.map(function(p){return new THREE.Vector3(p[0],p[1],p[2]);}));
+  planeGroup.add(new THREE.LineLoop(bg,new THREE.LineBasicMaterial({color:0xd97706,transparent:true,opacity:0.8})));
+  planeGroup.visible=state.planes;
+  // traces of both surfaces in the plane
+  P.solids.forEach(function(s){
+    planeTraces(s,aux.axis,t).forEach(function(tr){
+      var tube=tubeFromPts(tr.pts,tr.closed,0.035,new THREE.Color(s.color).offsetHSL(0,0,0.07).getHex(),1);
+      if(tube){ tube.renderOrder=6; traceGroup.add(tube); }
+    });
+  });
+  traceGroup.visible=state.planes;
+  // construction points (numbered)
+  var pts=planeCurvePoints(curveSegs,aux.axis,t);
+  pts.forEach(function(p,i){
+    var dot=new THREE.Mesh(new THREE.SphereGeometry(0.1,16,12),new THREE.MeshBasicMaterial({color:0xffffff,depthTest:false}));
+    dot.position.set(p[0],p[1],p[2]); dot.renderOrder=9; pointGroup.add(dot);
+    var ring=new THREE.Mesh(new THREE.SphereGeometry(0.155,16,12),new THREE.MeshBasicMaterial({color:0xe11d48,wireframe:true,depthTest:false,transparent:true,opacity:0.9}));
+    ring.position.copy(dot.position); ring.renderOrder=9; pointGroup.add(ring);
+    var sp=numberSprite(i+1); sp.position.set(p[0],p[1]+0.42,p[2]); sp.renderOrder=10; pointGroup.add(sp);
+  });
+  pointGroup.visible=state.points||state.planes;
+  document.getElementById('plane-readout').textContent=AXIS_NAME[aux.axis]+' = '+t.toFixed(2);
+  var sl=document.getElementById('plane-slider');
+  sl.min=aux.min; sl.max=aux.max; sl.step=0.02; sl.value=t;
+  syncAxisButtons(aux.axis);
+  updatePlaneCaption(aux,pts.length);
+  drawSectionInset(aux,t,pts);
+  drawSheet();
+}
+function updatePlaneCaption(aux,count){
+  var P=PROBLEMS[state.problem];
+  var k=P.solids.map(function(s){ return sectionKind(s,aux.axis); });
+  var text='Plane '+axisFamilyWord(aux.axis)+' at '+AXIS_NAME[aux.axis]+' = '+state.planeT.toFixed(2)
+         + '  ·  Φ₁: '+k[0]+',  Φ₂: '+k[1]+'  ·  '+count+' point'+(count===1?'':'s');
+  if(!count) text+=' — the two traces do not meet here; try another position.';
+  if(state.auxAxis && state.auxAxis!==P.aux.axis) text+='  ·  Plate method: '+P.method.replace('Cutting-plane method — ','');
+  document.getElementById('plane-caption').textContent=text;
+}
+/* True-shape view of the current plane: the two traces drawn in the plane's
+   own (u,v) coordinates, crossings numbered to match the numbers in 3D. */
+function drawSectionInset(aux,t,pts){
+  var wrap=document.getElementById('section-svg'); if(!wrap) return;
+  var P=PROBLEMS[state.problem], S=SEC_UV[aux.axis];
+  var ua='xyz'[S.u], va='xyz'[S.v], traces=[];
+  P.solids.forEach(function(s){
+    planeTraces(s,aux.axis,t).forEach(function(tr){ traces.push({pts:tr.pts,closed:tr.closed,css:s.css}); });
+  });
+  var W=132,H=132,pad=13, all=[];
+  function add2(p){ all.push([p[S.u],p[S.v]*S.sv]); }
+  traces.forEach(function(tr){ tr.pts.forEach(add2); });
+  pts.forEach(add2);
+  if(!all.length||all.length<2){
+    wrap.innerHTML='<svg viewBox="0 0 132 100" width="132" height="100" role="img" aria-label="No section"><text x="66" y="54" font-size="9.5" text-anchor="middle" fill="#94a3b8">no section in this plane</text></svg>';
+    document.getElementById('section-cap').textContent=''; return;
+  }
+  var mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9;
+  all.forEach(function(q){ mnx=Math.min(mnx,q[0]); mxx=Math.max(mxx,q[0]); mny=Math.min(mny,q[1]); mxy=Math.max(mxy,q[1]); });
+  var sc=Math.min((W-2*pad)/Math.max(mxx-mnx,1e-3),(H-2*pad-8)/Math.max(mxy-mny,1e-3));
+  var cx=(mnx+mxx)/2, cy=(mny+mxy)/2;
+  function X(u){ return W/2+(u-cx)*sc; }
+  function Y(v){ return H/2-4-(v-cy)*sc; }
+  var svg='<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" role="img" aria-label="True-shape section of both solids in the cutting plane">';
+  traces.forEach(function(tr){
+    var d=tr.pts.map(function(p){ return X(p[S.u]).toFixed(1)+','+Y(p[S.v]*S.sv).toFixed(1); }).join(' ');
+    svg+=tr.closed?'<polygon points="'+d+'" fill="none" stroke="'+tr.css+'" stroke-width="1.4"/>'
+                  :'<polyline points="'+d+'" fill="none" stroke="'+tr.css+'" stroke-width="1.4"/>';
+  });
+  pts.forEach(function(p,i){
+    var x=X(p[S.u]), y=Y(p[S.v]*S.sv);
+    svg+='<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="6.6" fill="#e11d48" stroke="#fff" stroke-width="1"/>';
+    svg+='<text x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" dy="0.34em" font-size="8" font-weight="700" fill="#fff" text-anchor="middle">'+(i+1)+'</text>';
+  });
+  svg+='<text x="'+(W-5)+'" y="'+(H-4)+'" font-size="7.5" fill="#94a3b8" text-anchor="end">'+ua+' &#8594; &#183; '+va+(S.sv<0?' &#8595;':' &#8593;')+'</text>';
+  svg+='</svg>';
+  wrap.innerHTML=svg;
+  document.getElementById('section-cap').textContent=AXIS_NAME[aux.axis]+' = '+t.toFixed(2)+' · '+pts.length+' pt'+(pts.length===1?'':'s');
+}
+
+/* ---------- 2D first-angle sheet (front above GL, plan below) ----------
+   The static part (solids, axes, curve, labels) is built once per problem;
+   drawSheet() only swaps in the moving cutting-plane trace and point numbers. */
+function buildSheetCache(){
+  var P=PROBLEMS[state.problem], wrap=document.getElementById('sheet-svg-wrap');
+  var solids=P.solids;
+  var mn=[1e9,1e9,1e9], mx=[-1e9,-1e9,-1e9];
+  function grow(p){ for(var i=0;i<3;i++){ if(p[i]<mn[i])mn[i]=p[i]; if(p[i]>mx[i])mx[i]=p[i]; } }
+  solids.forEach(function(s){ var b=solidBBox(s); grow(b[0]); grow(b[1]); });
+  curveSegs.forEach(function(seg){ seg.pts.forEach(grow); });
+  var W=360, padX=24, padTop=22, glGap=15, planGap=22, legendH=24;
+  var spanX=Math.max(mx[0]-mn[0],0.5), spanY=Math.max(mx[1]-mn[1],0.5), spanZ=Math.max(mx[2]-mn[2],0.5);
+  var sc=Math.min((W-2*padX)/spanX, 294/(spanY+spanZ));
+  var cx=(mn[0]+mx[0])/2, cy=(mn[1]+mx[1])/2, cz=(mn[2]+mx[2])/2;
+  var frontCY=padTop+spanY*sc/2;
+  var GLY=padTop+spanY*sc+glGap;
+  var planCY=GLY+planGap+spanZ*sc/2;
+  var H=Math.ceil(planCY+spanZ*sc/2+legendH);
+  function FX(x){ return W/2+(x-cx)*sc; }
+  function FY(y){ return frontCY-(y-cy)*sc; }
+  function PZ(z){ return planCY+(z-cz)*sc; } // first angle: back (-z) toward GL, front (+z) away from GL
+  function ptF(p){ return FX(p[0]).toFixed(1)+','+FY(p[1]).toFixed(1); }
+  function ptP(p){ return FX(p[0]).toFixed(1)+','+PZ(p[2]).toFixed(1); }
+
+  function silhouette(s,view){
+    var c=s.css, w='fill="none" stroke="'+c+'" stroke-width="1.6"';
+    function circ(cx,cy,r){ return '<circle cx="'+cx.toFixed(1)+'" cy="'+cy.toFixed(1)+'" r="'+(r*sc).toFixed(1)+'" '+w+'/>'; }
+    function rect(x1,y1,x2,y2){ var a=view==='front'?[FX(x1),FY(y1)]:[FX(x1),PZ(y1)], b=view==='front'?[FX(x2),FY(y2)]:[FX(x2),PZ(y2)];
+      return '<rect x="'+Math.min(a[0],b[0]).toFixed(1)+'" y="'+Math.min(a[1],b[1]).toFixed(1)+'" width="'+Math.abs(b[0]-a[0]).toFixed(1)+'" height="'+Math.abs(b[1]-a[1]).toFixed(1)+'" '+w+'/>'; }
+    function poly(pts){ var m=view==='front'?ptF:ptP; return '<polygon points="'+pts.map(m).join(' ')+'" '+w+'/>'; }
+    if(view==='front'){
+      switch(s.type){
+        case 'sphere': return s.hemi? '<path d="M '+FX(s.c[0]-s.R).toFixed(1)+' '+FY(s.c[1]).toFixed(1)+' A '+(s.R*sc).toFixed(1)+' '+(s.R*sc).toFixed(1)+' 0 0 1 '+FX(s.c[0]+s.R).toFixed(1)+' '+FY(s.c[1]).toFixed(1)+' Z" '+w+'/>'
+                                     : circ(FX(s.c[0]),FY(s.c[1]),s.R);
+        case 'vcyl': return rect(s.cx-s.r,s.y1,s.cx+s.r,s.y0);
+        case 'vcone': return poly([[s.cx-s.baseR,s.baseY,s.cz],[s.cx+s.baseR,s.baseY,s.cz],[s.cx,s.apexY,s.cz]]);
+        case 'hcylx': return rect(s.x0,s.cy+s.r,s.x1,s.cy-s.r);
+        case 'hcylz': return circ(FX(s.cx),FY(s.cy),s.r);
+        case 'hconex': return poly([[s.apexX,s.cy,s.cz],[s.baseX,s.cy+s.baseR,s.cz],[s.baseX,s.cy-s.baseR,s.cz]]);
+        case 'vault': return '<path d="M '+FX(s.cx-s.r).toFixed(1)+' '+FY(0).toFixed(1)+' L '+FX(s.cx-s.r).toFixed(1)+' '+FY(s.springY).toFixed(1)+' A '+(s.r*sc).toFixed(1)+' '+(s.r*sc).toFixed(1)+' 0 0 1 '+FX(s.cx+s.r).toFixed(1)+' '+FY(s.springY).toFixed(1)+' L '+FX(s.cx+s.r).toFixed(1)+' '+FY(0).toFixed(1)+' Z" '+w+'/>';
+      }
+    } else {
+      switch(s.type){
+        case 'sphere': return circ(FX(s.c[0]),PZ(s.c[2]),s.R);
+        case 'vcyl': return circ(FX(s.cx),PZ(s.cz),s.r);
+        case 'vcone': return circ(FX(s.cx),PZ(s.cz),s.baseR);
+        case 'hcylx': return rect(s.x0,s.cz+s.r,s.x1,s.cz-s.r);
+        case 'hcylz': return rect(s.cx-s.r,s.z1,s.cx+s.r,s.z0);
+        case 'hconex': return poly([[s.apexX,s.cy,s.cz],[s.baseX,s.cy,s.cz-s.baseR],[s.baseX,s.cy,s.cz+s.baseR]]);
+        case 'vault': return rect(s.cx-s.r,s.z1,s.cx+s.r,s.z0);
+      }
+    }
+    return '';
+  }
+  function axisLines(s,view){
+    var ax=axisSegment(s,0.55), m=view==='front'?ptF:ptP;
+    var a=m(ax[0]).split(',').map(Number), b=m(ax[1]).split(',').map(Number);
+    var len=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    var dash='stroke="#64748b" stroke-width="1" stroke-dasharray="12 3 2.5 3"';
+    if(len<6){ var cxm=(a[0]+b[0])/2, cym=(a[1]+b[1])/2;
+      return '<path d="M '+(cxm-9)+' '+cym+' H '+(cxm+9)+' M '+cxm+' '+(cym-9)+' V '+(cym+9)+'" fill="none" '+dash+'/>'; }
+    return '<line x1="'+a[0].toFixed(1)+'" y1="'+a[1].toFixed(1)+'" x2="'+b[0].toFixed(1)+'" y2="'+b[1].toFixed(1)+'" '+dash+'/>';
+  }
+  function curvePaths(view){
+    var viewer = view==='front'? [0,0,1] : [0,1,0];
+    var m = view==='front'? ptF : ptP;
+    var out='';
+    curveSegs.forEach(function(seg){
+      var P2=seg.pts, n=P2.length, total=seg.closed? n : n-1;
+      var raw=[];
+      for(var q=0;q<n;q++) raw.push(!isOccluded(P2[q],viewer,solids)?1:0);
+      var vis=smoothVis(raw,!!seg.closed);
+      var run=[], runVis=null;
+      function flush(){ if(run.length>1){
+        out+='<polyline points="'+run.map(m).join(' ')+'" fill="none" stroke="'+CURVE_CSS+'" stroke-width="2.1" stroke-linejoin="round"'+(runVis?'':' stroke-dasharray="5 3.5" opacity="0.85"')+'/>';
+      } run=[]; }
+      for(var i=0;i<=total;i++){ var id=i%n, p=P2[id];
+        if(i===0){ runVis=!!vis[id]; run.push(p); continue; }
+        var v=!!vis[id];
+        if(v!==runVis){ flush(); runVis=v; }
+        run.push(p); }
+      flush();
+    });
+    return out;
+  }
+  var svg='<svg viewBox="0 0 '+W+' '+H+'" class="w-full h-auto" role="img" aria-label="Front view above GL and plan below (first angle)">';
+  svg+='<text x="14" y="13" font-size="10" font-weight="700" fill="#475569" letter-spacing="1">FRONT VIEW</text>';
+  svg+='<text x="14" y="'+(GLY+15)+'" font-size="10" font-weight="700" fill="#475569" letter-spacing="1">PLAN</text>';
+  solids.forEach(function(s){ svg+=axisLines(s,'front'); });
+  solids.forEach(function(s){ svg+=silhouette(s,'front'); });
+  svg+=curvePaths('front');
+  svg+='<line x1="12" y1="'+GLY+'" x2="'+(W-30)+'" y2="'+GLY+'" stroke="#0f172a" stroke-width="1.6"/>';
+  svg+='<path d="M '+(W-30)+' '+(GLY-4.5)+' L '+(W-16)+' '+GLY+' L '+(W-30)+' '+(GLY+4.5)+' Z" fill="#0f172a"/>';
+  svg+='<text x="'+(W-34)+'" y="'+(GLY-5)+'" font-size="11" font-style="italic" fill="#0f172a" text-anchor="end">X</text>';
+  svg+='<text x="16" y="'+(GLY-5)+'" font-size="11" font-style="italic" fill="#0f172a">GL</text>';
+  solids.forEach(function(s){ svg+=axisLines(s,'plan'); });
+  solids.forEach(function(s){ svg+=silhouette(s,'plan'); });
+  svg+=curvePaths('plan');
+  // phi labels, clamped inside the frame
+  solids.forEach(function(s){
+    var b=solidBBox(s);
+    var lx=Math.min(FX(b[1][0])+4, W-20), ly=Math.max(FY(b[1][1])+12, 26);
+    svg+='<text x="'+lx.toFixed(1)+'" y="'+ly.toFixed(1)+'" font-size="15" font-weight="600" fill="'+s.css+'">'+s.label+'</text>';
+    var py=Math.min(Math.max(PZ(b[1][2])+14, GLY+28), H-12);
+    svg+='<text x="'+lx.toFixed(1)+'" y="'+py.toFixed(1)+'" font-size="15" font-weight="600" fill="'+s.css+'">'+s.label+'</text>';
+  });
+  var lx0=W/2-82, ly0=H-8;
+  svg+='<g font-size="9.5" font-weight="600" fill="#e11d48">'
+     + '<line x1="'+lx0+'" y1="'+ly0+'" x2="'+(lx0+17)+'" y2="'+ly0+'" stroke="#e11d48" stroke-width="2.4" stroke-linecap="round"/>'
+     + '<text x="'+(lx0+22)+'" y="'+(ly0+3)+'">curve: visible</text>'
+     + '<line x1="'+(lx0+96)+'" y1="'+ly0+'" x2="'+(lx0+114)+'" y2="'+ly0+'" stroke="#e11d48" stroke-width="2" stroke-dasharray="4 3"/>'
+     + '<text x="'+(lx0+119)+'" y="'+(ly0+3)+'">hidden</text></g>';
+  svg+='<g id="sheet-dyn"></g></svg>';
+  return { problem:state.problem, html:svg, W:W, H:H, sc:sc, FX:FX, FY:FY, PZ:PZ, GLY:GLY };
+}
+function auxLineSVG(s,aux,t){
+  var out='', d='stroke="#d97706" stroke-width="1.4" stroke-dasharray="7 4"';
+  if(aux.axis==='y'){ var y=s.FY(t).toFixed(1); out+='<line x1="14" y1="'+y+'" x2="'+(s.W-14)+'" y2="'+y+'" '+d+'/>'; }
+  else if(aux.axis==='x'){ var x=s.FX(t).toFixed(1); out+='<line x1="'+x+'" y1="8" x2="'+x+'" y2="'+(s.GLY-5)+'" '+d+'/>'
+                          +'<line x1="'+x+'" y1="'+(s.GLY+5)+'" x2="'+x+'" y2="'+(s.H-8)+'" '+d+'/>'; }
+  else { var z=s.PZ(t).toFixed(1); out+='<line x1="14" y1="'+z+'" x2="'+(s.W-14)+'" y2="'+z+'" '+d+'/>'; }
+  return out;
+}
+function sheetPointsSVG(s,aux,t){
+  var pts=planeCurvePoints(curveSegs,aux.axis,t), out='';
+  pts.forEach(function(p,i){
+    [[s.FX(p[0]),s.FY(p[1])],[s.FX(p[0]),s.PZ(p[2])]].forEach(function(q){
+      out+='<circle cx="'+q[0].toFixed(1)+'" cy="'+q[1].toFixed(1)+'" r="6" fill="#e11d48" stroke="#fff" stroke-width="1.3"/>';
+      out+='<text x="'+q[0].toFixed(1)+'" y="'+q[1].toFixed(1)+'" dy="0.34em" font-size="7.5" font-weight="700" fill="#fff" text-anchor="middle">'+(i+1)+'</text>';
+    });
+  });
+  return out;
+}
+function drawSheet(){
+  var wrap=document.getElementById('sheet-svg-wrap');
+  if(!sheetCache||sheetCache.problem!==state.problem){
+    sheetCache=buildSheetCache();
+    wrap.innerHTML=sheetCache.html;
+  }
+  var dyn=document.getElementById('sheet-dyn'); if(!dyn) return;
+  if(!(state.planes||state.points)){ if(dyn.firstChild) dyn.innerHTML=''; return; }
+  var aux=effAux(), t=state.planeT;
+  dyn.innerHTML=auxLineSVG(sheetCache,aux,t)+sheetPointsSVG(sheetCache,aux,t);
+}
+
+/* ---------- load problem ---------- */
+function loadProblem(idx){
+  state.problem=(idx+PROBLEMS.length)%PROBLEMS.length;
+  try{ history.replaceState(null,'','#p='+state.problem); }catch(e){}
+  state.playing=false; document.getElementById('plane-play').innerHTML='&#9654;';
+  state.auxAxis=null; state.planeAcc=0; sheetCache=null; keyPointsList=[]; lastVisDir=null;
+  var P=PROBLEMS[state.problem];
+  disposeGroup(modelGroup); disposeGroup(curveGroup); disposeGroup(clGroup);
+  disposeGroup(planeGroup); disposeGroup(traceGroup); disposeGroup(pointGroup);
+  disposeGroup(keyGroup); disposeGroup(fanGroup);
+  solids3D=[];
+  modelGroup.add(curveGroup); modelGroup.add(clGroup);
+  P.solids.forEach(function(s,i){ buildSolidMesh(s,i); });
+  var A=P.solids[P.sample], B=P.solids[1-P.sample];
+  curveSegs=computeCurve(A,B);
+  curveGroup.visible=state.curve; clGroup.visible=state.cl;
+  applyXray();
+  // bbox / centre / fit
+  var mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];
+  P.solids.forEach(function(s){ var b=solidBBox(s); for(var i=0;i<3;i++){ mn[i]=Math.min(mn[i],b[0][i]); mx[i]=Math.max(mx[i],b[1][i]); } });
+  centre3.set((mn[0]+mx[0])/2,(mn[1]+mx[1])/2,(mn[2]+mx[2])/2);
+  var span=Math.max(mx[0]-mn[0],mx[1]-mn[1],mx[2]-mn[2]);
+  fitSize=Math.max(9,span*1.5);
+  controls.target.copy(centre3);
+  onResize();
+  // info panel
+  document.getElementById('info-title').textContent=P.title;
+  document.getElementById('info-method').textContent=P.method;
+  document.getElementById('info-note').textContent=P.note;
+  var given=document.getElementById('info-given'); given.innerHTML='';
+  P.solids.forEach(function(s){ var d=document.createElement('div');
+    d.className='flex items-start gap-1.5';
+    d.innerHTML='<span class="inline-block w-2.5 h-2.5 rounded-sm flex-none mt-1" style="background:'+s.css+'"></span><span class="flex-1 min-w-0"><span class="font-semibold" style="color:'+s.css+'">'+s.label+'</span> <span class="text-slate-700 dark:text-slate-200">'+s.name+'</span><span class="eq-line block mt-0.5">'+surfaceEq(s)+'</span></span>';
+    given.appendChild(d); });
+  var curveRow=document.createElement('div'); curveRow.className='flex items-center gap-1.5';
+  curveRow.innerHTML='<span class="inline-block w-2.5 h-2.5 rounded-full flex-none" style="background:#e11d48"></span><span class="font-semibold text-rose-600">Curve</span><span class="text-slate-700 dark:text-slate-200">points common to both surfaces</span>';
+  given.appendChild(curveRow);
+  var steps=document.getElementById('info-steps'); steps.innerHTML='';
+  P.steps.forEach(function(txt,i){ var li=document.createElement('li'); li.className='flex gap-1.5';
+    li.innerHTML='<span class="step-num">'+(i+1)+'</span><span>'+txt+'</span>'; steps.appendChild(li); });
+  var sheetLink=document.getElementById('info-sheet');
+  if(P.sheet){ sheetLink.href=P.sheet; sheetLink.textContent='Open '+P.sheetLabel+' ↗'; sheetLink.style.display=''; }
+  else { sheetLink.style.display='none'; }
+  // plane controls
+  var aux=effAux(), sl=document.getElementById('plane-slider');
+  sl.min=aux.min; sl.max=aux.max; sl.step=0.02;
+  state.planeT=pickGoodT(aux);
+  document.getElementById('plane-caption').textContent='Auxiliary plane '+axisFamilyWord(aux.axis)+' at '+AXIS_NAME[aux.axis]+' = '+state.planeT.toFixed(2)+'. Φ₁ trace blue, Φ₂ trace orange; crossings are numbered points of the curve.';
+  document.getElementById('problem-select').value=String(state.problem);
+  setView('iso',true);
+  rebuildCurveVisibility();
+  updatePlane();
+  buildFan();
+  buildKeyPoints();
+  layoutPanels();
+}
+
+var VIEWS={
+  elevation:{dir:[0,0,1],up:[0,1,0]},
+  plan:{dir:[0,1,0],up:[0,0,-1]},
+  sideL:{dir:[-1,0,0],up:[0,1,0]},
+  sideR:{dir:[1,0,0],up:[0,1,0]},
+  iso:{dir:null,up:[0,1,0]}
+};
+/* True isometric: viewing along a body diagonal (±1,1,1) so all three axes
+   foreshorten equally. The sign keeps the side each plate was drawn from. */
+function isoDirFor(P){ return [P.isoDir[0]<0?-1:1, 1, 1]; }
+function setView(name,instant){
+  state.view=name;
+  document.querySelectorAll('.view-btn').forEach(function(b){
+    var on=b.getAttribute('data-view')===name;
+    b.setAttribute('data-on',on?'1':'0'); b.setAttribute('aria-pressed',on?'true':'false');
+  });
+  var P=PROBLEMS[state.problem];
+  var dir = name==='iso'? isoDirFor(P) : VIEWS[name].dir;
+  var dl=Math.hypot(dir[0],dir[1],dir[2]); dir=[dir[0]/dl,dir[1]/dl,dir[2]/dl];
+  var up = name==='plan'? [0,0,-1] : [0,1,0];
+  var targetPos=new THREE.Vector3(centre3.x+dir[0]*42, centre3.y+dir[1]*42, centre3.z+dir[2]*42);
+  if(instant){
+    camera.position.copy(targetPos); camera.up.set(up[0],up[1],up[2]); camera.zoom=1;
+    camera.updateProjectionMatrix(); controls.target.copy(centre3); camera.lookAt(centre3); controls.update();
+    camera.updateMatrixWorld();
+    if(curveSegs.length){ rebuildCurveVisibility(); }
+    updateAxisHud();
+    return;
+  }
+  tween={t:0, fromPos:camera.position.clone(), toPos:targetPos,
+         fromUp:camera.up.clone(), toUp:new THREE.Vector3(up[0],up[1],up[2]),
+         fromZoom:camera.zoom, toZoom:1};
+}
+
+/* ---------- axis triad HUD ---------- */
+var AXIS_HUD=[[1,0,0,'#e11d48','X'],[0,1,0,'#2563eb','Y'],[0,0,1,'#d97706','Z']];
+var VIEW_LABEL={iso:'ISO',elevation:'FRONT',plan:'PLAN',sideL:'SIDE · L',sideR:'SIDE · R'};
+var lastHudTime=0;
+function updateAxisHud(){
+  var svg=document.getElementById('axis-svg'); if(!svg) return;
+  camera.updateMatrixWorld();
+  var r=new THREE.Vector3(), u=new THREE.Vector3(), b=new THREE.Vector3();
+  camera.matrixWorld.extractBasis(r,u,b);
+  var cx=43, cy=40, len=25, out='';
+  AXIS_HUD.forEach(function(a,i){
+    var v=new THREE.Vector3(a[0],a[1],a[2]);
+    var dx=v.dot(r)*len, dy=-v.dot(u)*len, l=Math.hypot(dx,dy);
+    if(l<12){
+      var px=cx+dx*0.75, py=cy+dy*0.75;
+      out+='<circle cx="'+px.toFixed(1)+'" cy="'+py.toFixed(1)+'" r="5.5" fill="none" stroke="'+a[3]+'" stroke-width="1.6" opacity="0.9"/>';
+      out+='<text x="'+px.toFixed(1)+'" y="'+(py+2.8).toFixed(1)+'" font-size="7.5" font-weight="700" fill="'+a[3]+'" text-anchor="middle">'+a[4]+'</text>';
+      return;
+    }
+    var ex=cx+dx, ey=cy+dy;
+    out+='<line x1="'+cx+'" y1="'+cy+'" x2="'+ex.toFixed(1)+'" y2="'+ey.toFixed(1)+'" stroke="'+a[3]+'" stroke-width="2.1" stroke-linecap="round"/>';
+    out+='<circle cx="'+ex.toFixed(1)+'" cy="'+ey.toFixed(1)+'" r="2.5" fill="'+a[3]+'"/>';
+    out+='<text x="'+(cx+dx*1.34).toFixed(1)+'" y="'+(cy+dy*1.34+3.2).toFixed(1)+'" font-size="9" font-weight="700" fill="'+a[3]+'" text-anchor="middle">'+a[4]+'</text>';
+  });
+  out+='<circle cx="'+cx+'" cy="'+cy+'" r="2.2" fill="#94a3b8"/>';
+  svg.innerHTML=out;
+  document.getElementById('axis-hud-label').textContent=VIEW_LABEL[state.view]||state.view;
+}
+
+/* ---------- plane fan: a family of parallel cutting planes ---------- */
+function buildFan(){
+  disposeGroup(fanGroup);
+  var P=PROBLEMS[state.problem], aux=effAux(), n=6, size=fitSize*1.12, h=size/2;
+  var cx=centre3.x, cy=centre3.y, cz=centre3.z;
+  for(var k=0;k<n;k++){
+    var t=aux.min+(aux.max-aux.min)*(k+0.5)/n;
+    var plane=new THREE.Mesh(new THREE.PlaneGeometry(size,size),
+      new THREE.MeshBasicMaterial({color:0xf59e0b,transparent:true,opacity:0.045,side:THREE.DoubleSide,depthWrite:false}));
+    orientPlane(plane,aux.axis,t); plane.renderOrder=2; fanGroup.add(plane);
+    var corners = aux.axis==='y'? [[cx-h,t,cz-h],[cx+h,t,cz-h],[cx+h,t,cz+h],[cx-h,t,cz+h]]
+                : aux.axis==='x'? [[t,cy-h,cz-h],[t,cy-h,cz+h],[t,cy+h,cz+h],[t,cy+h,cz-h]]
+                : [[cx-h,cy-h,t],[cx+h,cy-h,t],[cx+h,cy+h,t],[cx-h,cy+h,t]];
+    var bg=new THREE.BufferGeometry().setFromPoints(corners.map(function(p){return new THREE.Vector3(p[0],p[1],p[2]);}));
+    fanGroup.add(new THREE.LineLoop(bg,new THREE.LineBasicMaterial({color:0xd97706,transparent:true,opacity:0.3})));
+    P.solids.forEach(function(s){
+      var col=new THREE.Color(s.color).offsetHSL(0,0,0.05).getHex();
+      planeTraces(s,aux.axis,t).forEach(function(tr){
+        if(!tr.pts||tr.pts.length<2) return;
+        var g=new THREE.BufferGeometry().setFromPoints(tr.pts.map(function(p){return new THREE.Vector3(p[0],p[1],p[2]);}));
+        var mat=new THREE.LineBasicMaterial({color:col,transparent:true,opacity:0.6});
+        fanGroup.add(tr.closed? new THREE.LineLoop(g,mat) : new THREE.Line(g,mat));
+      });
+    });
+    planeCurvePoints(curveSegs,aux.axis,t).forEach(function(p){
+      var dot=new THREE.Mesh(new THREE.SphereGeometry(0.065,10,8),new THREE.MeshBasicMaterial({color:0xffffff,depthTest:false}));
+      dot.position.set(p[0],p[1],p[2]); dot.renderOrder=7; fanGroup.add(dot);
+    });
+  }
+  fanGroup.visible=state.fan;
+}
+
+/* ---------- key points: highest, lowest and open ends of the curve ---------- */
+var KEY_LABELS='ABCDEFGHIJ';
+function computeKeyPoints(){
+  var list=[], hi=null, lo=null;
+  function add(p,kind){
+    for(var i=0;i<list.length;i++){ var q=list[i].p; if(Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])<0.25) return; }
+    list.push({p:[p[0],p[1],p[2]],kind:kind});
+  }
+  curveSegs.forEach(function(seg){
+    seg.pts.forEach(function(p){ if(!hi||p[1]>hi[1]) hi=p; if(!lo||p[1]<lo[1]) lo=p; });
+    if(!seg.closed&&seg.pts.length>1){ add(seg.pts[0],'end'); add(seg.pts[seg.pts.length-1],'end'); }
+  });
+  if(hi) add(hi,'high');
+  if(lo) add(lo,'low');
+  list.sort(function(a,b){ return b.p[1]-a.p[1]; });
+  return list;
+}
+function buildKeyPoints(){
+  disposeGroup(keyGroup);
+  keyPointsList=computeKeyPoints();
+  keyPointsList.forEach(function(k,i){
+    var dot=new THREE.Mesh(new THREE.SphereGeometry(0.09,14,10),new THREE.MeshBasicMaterial({color:0x0f172a,depthTest:false}));
+    dot.position.set(k.p[0],k.p[1],k.p[2]); dot.renderOrder=11; keyGroup.add(dot);
+    var sp=letterSprite(KEY_LABELS.charAt(i)); sp.position.set(k.p[0],k.p[1]+0.46,k.p[2]); sp.renderOrder=12; keyGroup.add(sp);
+  });
+  keyGroup.visible=state.keys;
+  var el=document.getElementById('info-keys');
+  if(el){
+    if(!keyPointsList.length){ el.innerHTML=''; el.style.display='none'; }
+    else {
+      el.style.display='';
+      el.innerHTML='Key points: '+keyPointsList.map(function(k,i){
+        return '<b>'+KEY_LABELS.charAt(i)+'</b> '+(k.kind==='high'?'highest point':k.kind==='low'?'lowest point':'end of arc')+' (y = '+k.p[1].toFixed(2)+')';
+      }).join(' &nbsp;·&nbsp; ');
+    }
+  }
+}
+
+/* ---------- resize / render ---------- */
+function onResize(){
+  var w=container.clientWidth||window.innerWidth, h=container.clientHeight||window.innerHeight;
+  renderer.setSize(w,h);
+  var asp=w/h;
+  camera.left=-fitSize*asp/2; camera.right=fitSize*asp/2; camera.top=fitSize/2; camera.bottom=-fitSize/2;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize',onResize);
+var clock=new THREE.Clock();
+function animate(){
+  requestAnimationFrame(animate);
+  var dt=Math.min(clock.getDelta(),0.05), now=performance.now();
+  if(tween){
+    tween.t+=dt/0.55; var k=Math.min(tween.t,1), e=1-Math.pow(1-k,3);
+    camera.position.lerpVectors(tween.fromPos,tween.toPos,e);
+    var up=tween.fromUp.clone().lerp(tween.toUp,e).normalize(); camera.up.copy(up);
+    camera.zoom=tween.fromZoom+(tween.toZoom-tween.fromZoom)*e; camera.updateProjectionMatrix();
+    camera.lookAt(centre3);
+    if(k>=1){ tween=null; rebuildCurveVisibility(); }
+  }
+  if(state.playing&&(state.planes||state.points)){
+    var aux=effAux();
+    state.planeT+=dt*0.9;
+    if(state.planeT>aux.max){ state.planeT=aux.min; }
+    state.planeAcc+=dt;
+    if(state.planeAcc>=0.033){ state.planeAcc=0; updatePlane(); }
+  }
+  if(!tween) controls.update();
+  // While orbiting: refresh the hidden-line split once the view direction has
+  // really changed (throttled so a drag does not rebuild the curve every frame).
+  if(!tween){
+    var dirNow=camera.position.clone().sub(controls.target).normalize();
+    if(lastVisDir && now-lastVisTime>240 && dirNow.angleTo(lastVisDir)>0.035) rebuildCurveVisibility();
+  }
+  if(now-lastHudTime>80){ lastHudTime=now; updateAxisHud(); }
+  renderer.render(scene,camera);
+}
+
+/* ---------- UI wiring ---------- */
+var sel=document.getElementById('problem-select');
+PROBLEMS.forEach(function(p,i){ var o=document.createElement('option'); o.value=String(i); o.textContent=p.title; sel.appendChild(o); });
+sel.addEventListener('change',function(){ loadProblem(parseInt(sel.value,10)); });
+document.getElementById('btn-prev').addEventListener('click',function(){ loadProblem(state.problem-1); });
+document.getElementById('btn-next').addEventListener('click',function(){ loadProblem(state.problem+1); });
+document.getElementById('btn-theme').addEventListener('click',function(){
+  var dark=document.documentElement.classList.toggle('dark');
+  this.innerHTML=dark?'&#9790;':'&#9728;';
+});
+document.querySelectorAll('.view-btn').forEach(function(b){
+  b.addEventListener('click',function(){ setView(b.getAttribute('data-view'),false); });
+});
+function isMobile(){ return window.matchMedia('(max-width:639px), (max-height:480px)').matches; }
+function setInfoCollapsed(collapsed){
+  document.getElementById('info-body').style.display=collapsed?'none':'';
+  document.getElementById('info-collapse').innerHTML=collapsed?'&#43;':'&#8211;';
+}
+function layoutPanels(){
+  // Keep the 2D sheet clear of the cutting-plane bar: lift it above the bar
+  // whenever the two would collide (always on mobile, and on narrower desktops),
+  // and shrink (desktop) or scroll-cap (mobile) the sheet if the viewport is
+  // too short to show the whole drawing at once.
+  var sp=document.getElementById('sheet-panel'), bar=document.getElementById('plane-bar');
+  var showBar=state.planes||state.points, off='';
+  sp.style.width=''; sp.style.maxHeight='';
+  if(state.sheet&&showBar){
+    var bh=bar.offsetHeight;
+    if(isMobile()) off=(bh+14)+'px';
+    else {
+      var br=bar.getBoundingClientRect(), sr=sp.getBoundingClientRect();
+      if(br.width>0 && br.right > sr.left-1) off=(bh+20)+'px';
+    }
+  }
+  sp.style.bottom=off;
+  if(off){
+    var room=sp.parentElement.clientHeight-parseFloat(off)-8;
+    if(isMobile()){
+      // phone: keep the sheet top on-screen; the panel scrolls inside this cap
+      if(room>0) sp.style.maxHeight=room+'px';
+    } else if(room>=140){
+      for(var pass=0; pass<4 && sp.offsetWidth>170 && sp.offsetHeight>room; pass++){
+        sp.style.width=Math.max(170, Math.floor(sp.offsetWidth*room/sp.offsetHeight))+'px';
+      }
+    }
+  }
+}
+function setSheet(v){
+  state.sheet=v;
+  var el=document.getElementById('tgl-sheet');
+  el.setAttribute('data-on',v?'1':'0'); el.setAttribute('aria-pressed',v?'true':'false');
+  document.getElementById('sheet-panel').style.display=v?'':'none';
+  layoutPanels();
+}
+function bindToggle(id,key,fn){
+  var el=document.getElementById(id);
+  el.addEventListener('click',function(){
+    state[key]=!state[key];
+    el.setAttribute('data-on',state[key]?'1':'0'); el.setAttribute('aria-pressed',state[key]?'true':'false');
+    if(fn) fn(state[key]); });
+}
+bindToggle('tgl-curve','curve',function(v){ curveGroup.visible=v; document.getElementById('sheet-svg-wrap').style.opacity=v?'1':'0.15'; });
+bindToggle('tgl-planes','planes',function(v){
+  document.getElementById('plane-bar').classList.toggle('hidden',!(v||state.points));
+  if(!v){ state.playing=false; var pb=document.getElementById('plane-play'); pb.innerHTML='&#9654;'; pb.setAttribute('aria-pressed','false'); }
+  updatePlane(); layoutPanels(); });
+bindToggle('tgl-points','points',function(v){
+  document.getElementById('plane-bar').classList.toggle('hidden',!(v||state.planes));
+  updatePlane(); layoutPanels(); });
+bindToggle('tgl-fan','fan',function(v){ fanGroup.visible=v; });
+bindToggle('tgl-keys','keys',function(v){ keyGroup.visible=v; });
+bindToggle('tgl-cl','cl',function(v){ clGroup.visible=v; });
+bindToggle('tgl-xray','xray',function(){ applyXray(); });
+bindToggle('tgl-grid','grid',function(v){ grid.visible=v; ground.visible=v; });
+bindToggle('tgl-sheet','sheet',function(v){ setSheet(v); if(v&&isMobile()) setInfoCollapsed(true); });
+
+var slider=document.getElementById('plane-slider');
+slider.addEventListener('input',function(){ state.planeT=parseFloat(slider.value); updatePlane(); });
+document.getElementById('plane-prev').addEventListener('click',function(){ var aux=effAux(); state.planeT=Math.max(aux.min,state.planeT-0.25); updatePlane(); });
+document.getElementById('plane-next').addEventListener('click',function(){ var aux=effAux(); state.planeT=Math.min(aux.max,state.planeT+0.25); updatePlane(); });
+document.getElementById('plane-play').addEventListener('click',function(){
+  state.playing=!state.playing; state.planeAcc=0.033;
+  this.innerHTML=state.playing?'&#10073;&#10073;':'&#9654;';
+  this.setAttribute('aria-pressed',state.playing?'true':'false'); });
+document.querySelectorAll('.ax-btn').forEach(function(b){
+  b.addEventListener('click',function(){
+    state.auxAxis=b.getAttribute('data-aux');
+    state.planeT=pickGoodT(effAux());
+    state.planeAcc=0.033;
+    updatePlane(); buildFan(); layoutPanels();
+  });
+});
+document.getElementById('plane-reset').addEventListener('click',function(){
+  state.auxAxis=null;
+  state.planeT=pickGoodT(effAux());
+  state.planeAcc=0.033;
+  updatePlane(); buildFan(); layoutPanels();
+});
+document.getElementById('info-collapse').addEventListener('click',function(){
+  var willExpand=document.getElementById('info-body').style.display==='none';
+  setInfoCollapsed(!willExpand);
+  if(willExpand&&isMobile()&&state.sheet) setSheet(false);
+});
+window.addEventListener('resize',layoutPanels);
+
+// Mobile defaults: info collapsed, 2D sheet off — canvas gets the screen.
+if(isMobile()){ setInfoCollapsed(true); setSheet(false); }
+
+var startIdx=0;
+var hashMatch=/p=(\d+)/.exec(location.hash);
+if(hashMatch){ startIdx=Math.max(0,Math.min(PROBLEMS.length-1,parseInt(hashMatch[1],10))); }
+loadProblem(startIdx);
+window.addEventListener('hashchange',function(){
+  var m=/p=(\d+)/.exec(location.hash);
+  if(m){ var n=parseInt(m[1],10); if(n>=0&&n<PROBLEMS.length&&n!==state.problem) loadProblem(n); }
+});
+onResize();
+document.getElementById('loading').style.display='none';
+animate();
+window.__intersectionApp={loadProblem:loadProblem,setView:setView,getSegs:function(){return curveSegs;},
+  getInfo:function(){
+    return { state:JSON.parse(JSON.stringify(state)),
+      solids:solids3D.length,
+      curve:curveGroup.children.map(function(c){ return {type:c.type, dash:!!(c.material&&c.material.isLineDashedMaterial), v:c.visible}; }),
+      traces:traceGroup.children.length, points:pointGroup.children.length,
+      fan:fanGroup.children.length, fanVisible:fanGroup.visible,
+      keys:keyGroup.children.length, keyPts:keyPointsList.map(function(k){return k.kind+'@'+k.p[1].toFixed(2);}) };
+  }
+};
+})();
+</script>
+</body>
+</html>
